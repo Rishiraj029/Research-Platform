@@ -11,13 +11,14 @@ Features need a running API, database, configuration system and test setup.
 ## How it works
 1. Docker Compose starts a pinned Neo4j community image and saves data in a volume.
 2. Environment variables configure the database.
-3. FastAPI serves `GET /health`.
-4. The health route opens a Neo4j connection and reports whether the database can be reached.
+3. Docker Compose runs a Cypher healthcheck for Neo4j.
+4. FastAPI serves `GET /health`.
+5. The health route opens a Neo4j connection and reports whether the database can be reached.
 
 ## Files
 | File | What it does |
 |------|--------------|
-| `docker-compose.yml` | Starts Neo4j and saves its data in a Docker volume. |
+| `docker-compose.yml` | Starts Neo4j, adds a Cypher healthcheck and saves data in a Docker volume. |
 | `.env.example` | Lists the database settings. |
 | `backend/pyproject.toml` | Defines Python dependencies and test/lint tools. |
 | `backend/app/main.py` | Creates the FastAPI application. |
@@ -70,4 +71,4 @@ It does not collect papers, generate answers or build a graph.
 | Word | Meaning |
 |------|---------|
 | Dependency | An object FastAPI creates and supplies to a route. |
-| Lifecyle | When a resource is created and closed during a request or application run. |
+| Lifecycle | When a resource is created and closed during a request or application run. |

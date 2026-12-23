@@ -5,17 +5,17 @@ Keep it short: current truth at the top, history at the bottom.
 
 ## Now
 - **Phase:** 1 (baseline)
-- **Current feature:** F01 project skeleton
-- **Last working step:** committed F01 in `d80ab26`; backend skeleton, health route, Compose config, tests and docs added
-- **Exact next step:** start Docker Desktop or Docker Engine, run `docker compose up -d`, then verify `/health` reports Neo4j OK
-- **Broken right now:** Docker Desktop/Engine is unavailable in this environment, so live Neo4j integration is unverified
+- **Current feature:** F01 complete
+- **Last working step:** verified Docker health, tests, lint, formatting, health degradation/recovery and Git ignore behavior
+- **Exact next step:** wait for F01 merge to `main`, then start `chore/fastapi-skill` for Part 2
+- **Broken right now:** nothing
 
 ## Features
 Status: TODO, DOING, DONE
 
 | ID | Feature | Phase | Target | Status |
 |----|---------|-------|--------|--------|
-| F01 | Project skeleton | 1 | 21 Dec to 3 Jan | TODO |
+| F01 | Project skeleton | 1 | 21 Dec to 3 Jan | DONE |
 | F02 | Paper collector | 1 | 21 Dec to 3 Jan | TODO |
 | F03 | PDF parsing and fixed chunks | 1 | 21 Dec to 3 Jan | TODO |
 | F04 | Embeddings and vector search | 1 | 21 Dec to 3 Jan | TODO |
@@ -43,7 +43,9 @@ None yet.
 - Fine-tune a reranker
 - Contradiction detection
 - Daily arXiv updates
+- Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
-- 2026-12-23: added F01 project skeleton. Compose config validated; 2 tests pass; Ruff passes. Live Neo4j check blocked because Docker Engine is not running.
+- 2026-12-23: finished F01 verification. Docker Compose is healthy, 2 tests pass, Ruff passes, `/health` handles stop/restart, and `.env` is ignored.
+- 2026-12-23: added F01 project skeleton and initial implementation.
 - 2026-12-21: project planned, starter docs created. No code.
