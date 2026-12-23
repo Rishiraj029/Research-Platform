@@ -1,0 +1,43 @@
+# Decisions
+
+Why we chose things. Add a new entry when a choice changes. Do not delete old ones.
+
+Format: decision, other option, reason, when to think again.
+
+## D01: Neo4j for graph, vectors and keywords
+- **Other option:** Neo4j plus a separate vector database.
+- **Reason:** one service to run. Its full-text index (Lucene) ranks with BM25.
+- **Again if:** search is too slow or the features are not enough.
+
+## D02: Neo4j in Docker on the laptop
+- **Other option:** AuraDB Free (hosted, with node and link limits).
+- **Reason:** repeatable and no account limits.
+- **Again if:** the laptop cannot run it.
+
+## D03: Scripts before job queues
+- **Other option:** Celery or Go workers with Redis.
+- **Reason:** 500 papers is small. A script that can resume is enough.
+- **Again if:** we add daily updates.
+
+## D04: Local embeddings and reranker
+- **Other option:** hosted embedding API.
+- **Reason:** free, no rate limit, same results every run.
+
+## D05: Free-tier LLM behind one module, with a cache
+- **Other option:** local model with Ollama.
+- **Reason:** better quality on a laptop without a GPU. Limits change often, so the provider must be easy to swap.
+- **Note:** free tiers may use your data for training. Send only public paper text.
+- **Again if:** limits block extraction or evaluation.
+
+## D06: Own router before LangGraph
+- **Other option:** LangGraph from the start.
+- **Reason:** we have few routes, and writing it teaches how it works.
+- **Again if:** the flow gets loops and many steps.
+
+## D07: Python backend first, Node gateway later
+- **Other option:** build the full stack at once.
+- **Reason:** the research result matters most. It must not wait for the UI.
+
+## D08: Gold evidence is stored as quotes
+- **Other option:** chunk IDs.
+- **Reason:** quotes survive a change of chunking.
