@@ -1,0 +1,1 @@
+"""PaperGraph application package."""

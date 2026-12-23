@@ -41,3 +41,8 @@ Format: decision, other option, reason, when to think again.
 ## D08: Gold evidence is stored as quotes
 - **Other option:** chunk IDs.
 - **Reason:** quotes survive a change of chunking.
+
+## D09: Pin Neo4j Community 5.26 in Docker
+- **Other option:** an unpinned Neo4j tag or a newer major version.
+- **Reason:** repeatable setup and a supported environment for local vector and graph features.
+- **Again if:** 5.26 reaches end of support or a required Neo4j feature is missing.
