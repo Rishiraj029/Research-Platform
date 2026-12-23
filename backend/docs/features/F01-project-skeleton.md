@@ -1,6 +1,6 @@
 # F01: Project skeleton
 
-Status: DONE | Date: 2026-12-23 | Commit: pending
+Status: DONE | Date: 2026-12-23 | Commit: d80ab26
 
 ## In one line
 F01 provides the Python API and Neo4j database needed to start building PaperGraph.

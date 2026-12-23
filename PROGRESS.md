@@ -5,10 +5,10 @@ Keep it short: current truth at the top, history at the bottom.
 
 ## Now
 - **Phase:** 1 (baseline)
-- **Current feature:** F01 project skeleton, not started
-- **Last working step:** starter docs added, no code yet
-- **Exact next step:** run the F01 prompt from `backend/docs/PROMPTS.md`
-- **Broken right now:** nothing
+- **Current feature:** F01 project skeleton
+- **Last working step:** committed F01 in `d80ab26`; backend skeleton, health route, Compose config, tests and docs added
+- **Exact next step:** start Docker Desktop or Docker Engine, run `docker compose up -d`, then verify `/health` reports Neo4j OK
+- **Broken right now:** Docker Desktop/Engine is unavailable in this environment, so live Neo4j integration is unverified
 
 ## Features
 Status: TODO, DOING, DONE
@@ -45,4 +45,5 @@ None yet.
 - Daily arXiv updates
 
 ## Session log (newest first)
+- 2026-12-23: added F01 project skeleton. Compose config validated; 2 tests pass; Ruff passes. Live Neo4j check blocked because Docker Engine is not running.
 - 2026-12-21: project planned, starter docs created. No code.
