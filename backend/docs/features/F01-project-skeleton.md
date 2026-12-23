@@ -12,7 +12,7 @@ Features need a running API, database, configuration system and test setup.
 1. Docker Compose starts a pinned Neo4j community image and saves data in a volume.
 2. Environment variables configure the database.
 3. Docker Compose runs a Cypher healthcheck for Neo4j.
-4. FastAPI serves `GET /health`.
+4. FastAPI serves a welcome page at `/` and a health route at `/health`.
 5. The health route opens a Neo4j connection and reports whether the database can be reached.
 
 ## Files
@@ -22,11 +22,13 @@ Features need a running API, database, configuration system and test setup.
 | `.env.example` | Lists the database settings. |
 | `backend/pyproject.toml` | Defines Python dependencies and test/lint tools. |
 | `backend/app/main.py` | Creates the FastAPI application. |
+| `backend/app/api/home.py` | Serves the HTML welcome page at `/`. |
 | `backend/app/config.py` | Reads database settings from environment variables. |
 | `backend/app/dependencies.py` | Opens and closes Neo4j connections for requests. |
 | `backend/app/graph/connection.py` | Checks whether Neo4j is reachable. |
 | `backend/app/api/health.py` | Implements `GET /health`. |
 | `backend/tests/test_health.py` | Tests healthy and unreachable database responses with a fake connection. |
+| `backend/tests/test_home.py` | Tests the HTML welcome page response. |
 
 ## Main code to remember
 - `Settings`: reads `NEO4J_URI`, `NEO4J_USERNAME` and `NEO4J_PASSWORD`.
