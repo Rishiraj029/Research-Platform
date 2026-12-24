@@ -60,7 +60,7 @@ uv run ruff format --check .
 The tests replace the real Neo4j connection with a fake, so they do not require Docker.
 
 ## Problems we hit and how we fixed them
-No implementation problems occurred. The code was kept simple so later features can replace or extend the connection.
+The Docker healthcheck first had a 5-second timeout, but a direct `cypher-shell` check took 14.5 seconds. `cypher-shell` starts a JVM each time, so we raised the timeout to 30 seconds and set a 60-second startup period. We checked that the API reports Neo4j as unreachable while it is stopped and recovers after it starts again.
 
 ## Limits
 It does not collect papers, generate answers or build a graph.

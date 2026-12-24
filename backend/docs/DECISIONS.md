@@ -46,3 +46,8 @@ Format: decision, other option, reason, when to think again.
 - **Other option:** an unpinned Neo4j tag or a newer major version.
 - **Reason:** repeatable setup and a supported environment for local vector and graph features.
 - **Again if:** 5.26 reaches end of support or a required Neo4j feature is missing.
+
+## D10: Give the Neo4j healthcheck time to run
+- **Other option:** a 5-second timeout.
+- **Reason:** `cypher-shell` starts a JVM each time. A local check took 14.5 seconds, so the healthcheck uses a 30-second timeout, 30-second interval, five retries and a 60-second startup period.
+- **Again if:** the check is still flaky; measure and report the timings before changing the timeout.

@@ -11,10 +11,11 @@ services:
       NEO4J_server_memory_heap_max__size: "512m"
     healthcheck:
       test: ["CMD-SHELL", "cypher-shell -u \"$${NEO4J_USERNAME:-neo4j}\" -p \"$${NEO4J_PASSWORD:-papergraph}\" 'RETURN 1'"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 10s
+      # cypher-shell starts a JVM on each run, so allow up to 30 seconds for the check.
+      interval: 30s
+      timeout: 30s
+      retries: 5
+      start_period: 60s
     volumes:
       - neo4j_data:/data
 

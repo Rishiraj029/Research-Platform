@@ -6,7 +6,7 @@ Keep it short: current truth at the top, history at the bottom.
 ## Now
 - **Phase:** 1 (baseline)
 - **Current feature:** F01 complete
-- **Last working step:** moved the welcome page into its API router; 3 tests and Ruff checks pass
+- **Last working step:** configured and verified Neo4j healthcheck timing; Docker recovery checks, 3 tests and Ruff checks pass
 - **Exact next step:** wait for F01 merge to `main`, then start `chore/fastapi-skill` for Part 2
 - **Broken right now:** nothing
 
@@ -46,6 +46,7 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-24: raised the Neo4j healthcheck timeout to 30 seconds after `cypher-shell` took 14.5 seconds; verified healthy, stop/unreachable and start/recovery behavior, 3 tests, Ruff and `.env` ignore.
 - 2026-12-23: finished F01 verification. Docker Compose is healthy, 2 tests pass, Ruff passes, `/health` handles stop/restart, and `.env` is ignored.
 - 2026-12-23: fixed the added homepage route by moving it into `app/api/home.py`; added a homepage test.
 - 2026-12-23: added F01 project skeleton and initial implementation.
