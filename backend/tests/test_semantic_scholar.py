@@ -1,6 +1,14 @@
+import pytest
+
 from app.ingest.cache import RawResponseCache
 from app.ingest.models import PaperMetadata
-from app.ingest.semantic_scholar import HttpResponse, SemanticScholarClient
+from app.ingest.semantic_scholar import (
+    MAX_RETRY_DELAY_SECONDS,
+    HttpResponse,
+    SemanticScholarClient,
+    SemanticScholarRateLimitError,
+    _retry_delay,
+)
 
 
 class FakeTransport:
@@ -130,3 +138,49 @@ def test_retries_after_429_using_retry_after_header(tmp_path) -> None:
     assert client.fetch_papers(["ARXIV:2401.00001"]) == []
     assert transport.calls == 2
     assert waits == [3.0]
+
+
+def test_exponential_backoff_is_capped() -> None:
+    assert _retry_delay({}, attempt=10) == MAX_RETRY_DELAY_SECONDS
+
+
+def test_rerun_reuses_successful_batch_cached_before_rate_limit_stop(tmp_path) -> None:
+    first_batch = [{"paperId": f"paper-{index}", "title": "Retrieval"} for index in range(500)]
+    transport = FakeTransport(
+        [
+            HttpResponse(200, {}, first_batch),
+            HttpResponse(429, {}, {}),
+            HttpResponse(429, {}, {}),
+            HttpResponse(429, {}, {}),
+        ]
+    )
+    cache = RawResponseCache(tmp_path / "cache")
+    paper_ids = [f"ARXIV:2401.{index:05}" for index in range(501)]
+    client = SemanticScholarClient(
+        api_key=None,
+        cache=cache,
+        transport=transport,
+        sleep=lambda seconds: None,
+        request_delay_seconds=0,
+        max_retries=2,
+    )
+
+    with pytest.raises(SemanticScholarRateLimitError, match="after 3 attempts"):
+        client.fetch_papers(paper_ids)
+
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 1
+    transport.responses.append(HttpResponse(200, {}, [{"paperId": "paper-500"}]))
+    rerun_client = SemanticScholarClient(
+        api_key=None,
+        cache=cache,
+        transport=transport,
+        sleep=lambda seconds: None,
+        request_delay_seconds=0,
+        max_retries=2,
+    )
+
+    papers = rerun_client.fetch_papers(paper_ids)
+
+    assert len(papers) == 501
+    assert transport.calls == 5
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 2

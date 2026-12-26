@@ -9,7 +9,10 @@ from app.ingest.arxiv import ArxivPdfDownloader
 from app.ingest.cache import RawResponseCache
 from app.ingest.models import CollectorOptions
 from app.ingest.runner import run_collection
-from app.ingest.semantic_scholar import SemanticScholarClient
+from app.ingest.semantic_scholar import (
+    SemanticScholarClient,
+    SemanticScholarRateLimitError,
+)
 from app.ingest.storage import write_collection
 
 DATA_DIRECTORY = Path(__file__).resolve().parents[2] / "data"
@@ -46,13 +49,23 @@ def main() -> None:
         request_delay_seconds=settings.semantic_scholar_request_delay_seconds,
     )
     downloader = ArxivPdfDownloader(pdf_directory=DATA_DIRECTORY / "pdfs")
-    run_collection(
-        source=source,
-        downloader=downloader,
-        options=options,
-        write_collection=lambda **kwargs: write_collection(data_directory=DATA_DIRECTORY, **kwargs),
-        output=sys.stdout,
-    )
+    try:
+        run_collection(
+            source=source,
+            downloader=downloader,
+            options=options,
+            write_collection=lambda **kwargs: write_collection(
+                data_directory=DATA_DIRECTORY, **kwargs
+            ),
+            output=sys.stdout,
+        )
+    except SemanticScholarRateLimitError as error:
+        print(
+            f"Collection stopped after repeated rate limits ({error}). "
+            "Fetched responses remain cached; re-run to continue.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1) from error
 
 
 if __name__ == "__main__":

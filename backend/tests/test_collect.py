@@ -1,7 +1,10 @@
 import sys
 from types import SimpleNamespace
 
+import pytest
+
 import app.ingest.collect as collect
+from app.ingest.semantic_scholar import SemanticScholarRateLimitError
 
 
 def test_cli_runs_without_api_key_and_prints_slow_mode_warning(monkeypatch, capsys) -> None:
@@ -32,3 +35,28 @@ def test_cli_runs_without_api_key_and_prints_slow_mode_warning(monkeypatch, caps
     assert capsys.readouterr().out.splitlines()[0] == (
         "Running without API key: slower and may hit rate limits."
     )
+
+
+def test_cli_stops_cleanly_after_rate_limit_exhaustion(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(sys, "argv", ["collect", "--dry-run"])
+    monkeypatch.setattr(
+        collect,
+        "Settings",
+        lambda: SimpleNamespace(
+            semantic_scholar_api_key=None,
+            semantic_scholar_request_delay_seconds=None,
+        ),
+    )
+    monkeypatch.setattr(collect, "SemanticScholarClient", lambda **kwargs: object())
+    monkeypatch.setattr(collect, "ArxivPdfDownloader", lambda **kwargs: None)
+
+    def rate_limited_run(**kwargs) -> None:
+        raise SemanticScholarRateLimitError("test rate limit")
+
+    monkeypatch.setattr(collect, "run_collection", rate_limited_run)
+
+    with pytest.raises(SystemExit) as error:
+        collect.main()
+
+    assert error.value.code == 1
+    assert "Fetched responses remain cached; re-run to continue." in capsys.readouterr().err

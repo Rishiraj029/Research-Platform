@@ -4,6 +4,8 @@ import json
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -37,8 +39,12 @@ class SemanticScholarError(RuntimeError):
     """The API did not return a usable response after retries."""
 
 
+class SemanticScholarRateLimitError(SemanticScholarError):
+    """The API continued rate-limiting after all retries."""
+
+
 class SemanticScholarClient:
-    """Fetch paper data while respecting the API's introductory one-request-per-second limit."""
+    """Fetch paper data with paced requests and retry handling."""
 
     def __init__(
         self,
@@ -178,7 +184,9 @@ class SemanticScholarClient:
                 break
             self._sleep(_retry_delay(response.headers, attempt))
 
-        raise SemanticScholarError(f"Semantic Scholar kept rate-limiting {path}.")
+        raise SemanticScholarRateLimitError(
+            f"Semantic Scholar kept rate-limiting {path} after {self._max_retries + 1} attempts."
+        )
 
     def _wait_for_rate_limit(self) -> None:
         now = self._monotonic()
@@ -203,13 +211,23 @@ def _paper_from_api(item: dict[str, Any]) -> PaperMetadata:
 
 
 def _retry_delay(headers: dict[str, str], attempt: int) -> float:
-    retry_after = headers.get("Retry-After")
-    if retry_after:
+    retry_after = next(
+        (value for key, value in headers.items() if key.lower() == "retry-after"),
+        None,
+    )
+    if retry_after is not None:
         try:
-            return float(retry_after)
+            return max(0.0, float(retry_after))
         except ValueError:
-            pass
-    return float(2**attempt)
+            try:
+                retry_at = parsedate_to_datetime(retry_after)
+            except (TypeError, ValueError, OverflowError):
+                retry_at = None
+            if retry_at is not None:
+                if retry_at.tzinfo is None:
+                    retry_at = retry_at.replace(tzinfo=UTC)
+                return max(0.0, (retry_at - datetime.now(UTC)).total_seconds())
+    return min(float(2**attempt), MAX_RETRY_DELAY_SECONDS)
 
 
 def _urlopen_transport(
