@@ -91,15 +91,15 @@ uv run python -m app.ingest.collect --limit 20
 
 The dry run makes API requests and writes only cache files. The `--limit 20` run also writes selected metadata and internal links and downloads PDFs for the selected papers.
 
-Automated checks run: `uv run pytest` (**20 passed**) and `uv run ruff check .` (**All checks passed**). Tests cover caching, fake API requests/retries, filtering and ranking, seed reservation, truncated-list warnings, dry-run reports, internal-link summaries, PDF skipping, and duplicate-free JSONL replacement. Pytest also reports an existing Starlette deprecation warning: `httpx` use with `starlette.testclient` is deprecated; the warning recommends `httpx2`.
+Automated checks run: `uv run pytest` (**23 passed**) and `uv run ruff check .` (**All checks passed**). Tests cover caching, fake API requests/retries, settings and key errors, filtering and ranking, seed reservation, truncated-list warnings, dry-run reports, internal-link summaries, PDF skipping, and duplicate-free JSONL replacement. Pytest also reports an existing Starlette deprecation warning: `httpx` use with `starlette.testclient` is deprecated; the warning recommends `httpx2`.
 
-Set `SEMANTIC_SCHOLAR_API_KEY` in `backend/.env` or the environment before running the live commands. These live commands were not run here.
+Set `SEMANTIC_SCHOLAR_API_KEY` in the repository-root `.env` file or the environment before running the live commands. The backend loads the root file regardless of its current working directory. These live commands were not run here.
 
 ## 10. Common errors and how to debug them
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| CLI says `SEMANTIC_SCHOLAR_API_KEY` must be set | Key is absent from settings. | Set it in the ignored `backend/.env` or environment; never commit it. |
+| CLI says `SEMANTIC_SCHOLAR_API_KEY` is required | Key is absent from settings. | Add it to the ignored repository-root `.env` file or set the environment variable; never commit it. |
 | A seed cannot be resolved | Semantic Scholar did not return its metadata. | Check API availability and the seed ID, then retry; cached responses can be cleared with `--clear-cache`. |
 | A warning says links were not fetched | The API link-list cap was reached. | Treat the result as incomplete; the collector reports the number missing rather than hiding truncation. |
 

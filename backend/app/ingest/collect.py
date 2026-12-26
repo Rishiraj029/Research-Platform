@@ -34,7 +34,10 @@ def main() -> None:
     )
     settings = Settings()
     if not settings.semantic_scholar_api_key:
-        parser.error("SEMANTIC_SCHOLAR_API_KEY must be set in the environment.")
+        parser.error(
+            "SEMANTIC_SCHOLAR_API_KEY is required; add it to the repository-root .env "
+            "file or set it in the environment."
+        )
 
     cache = RawResponseCache(DATA_DIRECTORY / "cache")
     if options.clear_cache:

@@ -56,3 +56,8 @@ Format: decision, other option, reason, when to think again.
 - **Other option:** random papers or a two-hop citation expansion.
 - **Reason:** retaining the 18 approved seeds and ranking one-hop candidates by distinct seed connections makes a small corpus connected and explainable.
 - **Again if:** the first corpus does not provide enough coverage for the retrieval questions.
+
+## D12: Read application settings from the repository-root environment file
+- **Other option:** resolve `.env` relative to the current working directory.
+- **Reason:** project commands run from `backend/`, while `.env.example` and Docker Compose use the repository root.
+- **Again if:** separate environment files are needed for different services.
