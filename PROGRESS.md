@@ -5,9 +5,9 @@ Keep it short: current truth at the top, history at the bottom.
 
 ## Now
 - **Phase:** 1 (baseline)
-- **Current feature:** F01 complete
-- **Last working step:** configured and verified Neo4j healthcheck timing; Docker recovery checks, 3 tests and Ruff checks pass
-- **Exact next step:** wait for F01 merge to `main`, then start `chore/fastapi-skill` for Part 2
+- **Current feature:** F02 paper collector (DOING)
+- **Last working step:** added the collector's raw API-response cache, validated data models, and cache tests; 2 tests and Ruff checks pass
+- **Exact next step:** add the rate-limited Semantic Scholar client and its fake-client tests
 - **Broken right now:** nothing
 
 ## Features
@@ -16,7 +16,7 @@ Status: TODO, DOING, DONE
 | ID | Feature | Phase | Target | Status |
 |----|---------|-------|--------|--------|
 | F01 | Project skeleton | 1 | 21 Dec to 3 Jan | DONE |
-| F02 | Paper collector | 1 | 21 Dec to 3 Jan | TODO |
+| F02 | Paper collector | 1 | 21 Dec to 3 Jan | DOING |
 | F03 | PDF parsing and fixed chunks | 1 | 21 Dec to 3 Jan | TODO |
 | F04 | Embeddings and vector search | 1 | 21 Dec to 3 Jan | TODO |
 | F05 | Baseline answer with citations | 1 | 21 Dec to 3 Jan | TODO |
@@ -46,6 +46,7 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-26: started F02 on `feat/F02-collector`; added a disk cache for raw API responses and collector data models. Cache tests and Ruff pass.
 - 2026-12-24: raised the Neo4j healthcheck timeout to 30 seconds after `cypher-shell` took 14.5 seconds; verified healthy, stop/unreachable and start/recovery behavior, 3 tests, Ruff and `.env` ignore.
 - 2026-12-23: finished F01 verification. Docker Compose is healthy, 2 tests pass, Ruff passes, `/health` handles stop/restart, and `.env` is ignored.
 - 2026-12-23: fixed the added homepage route by moving it into `app/api/home.py`; added a homepage test.
