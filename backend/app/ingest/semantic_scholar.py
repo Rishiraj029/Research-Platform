@@ -16,6 +16,7 @@ BASE_URL = "https://api.semanticscholar.org/graph/v1"
 MAX_BATCH_IDS = 500
 MAX_LINK_PAGE_SIZE = 1_000
 MAX_CITATION_RESULTS = 9_999
+MAX_RETRY_DELAY_SECONDS = 60.0
 PAPER_FIELDS = (
     "paperId,title,abstract,year,publicationDate,authors,venue,externalIds,"
     "citationCount,referenceCount,openAccessPdf"
@@ -47,7 +48,7 @@ class SemanticScholarClient:
         transport: Transport | None = None,
         sleep: Callable[[float], None] = time.sleep,
         monotonic: Callable[[], float] = time.monotonic,
-        request_delay_seconds: float = 1.0,
+        request_delay_seconds: float | None = None,
         max_retries: int = 5,
     ) -> None:
         self._api_key = api_key
@@ -55,7 +56,11 @@ class SemanticScholarClient:
         self._transport = transport or _urlopen_transport
         self._sleep = sleep
         self._monotonic = monotonic
-        self._request_delay_seconds = request_delay_seconds
+        self._request_delay_seconds = (
+            request_delay_seconds
+            if request_delay_seconds is not None
+            else (1.0 if api_key else 5.0)
+        )
         self._max_retries = max_retries
         self._last_request_at: float | None = None
 

@@ -34,16 +34,17 @@ def main() -> None:
     )
     settings = Settings()
     if not settings.semantic_scholar_api_key:
-        parser.error(
-            "SEMANTIC_SCHOLAR_API_KEY is required; add it to the repository-root .env "
-            "file or set it in the environment."
-        )
+        print("Running without API key: slower and may hit rate limits.")
 
     cache = RawResponseCache(DATA_DIRECTORY / "cache")
     if options.clear_cache:
         print(f"Cleared {cache.clear()} cached API responses.")
 
-    source = SemanticScholarClient(api_key=settings.semantic_scholar_api_key, cache=cache)
+    source = SemanticScholarClient(
+        api_key=settings.semantic_scholar_api_key,
+        cache=cache,
+        request_delay_seconds=settings.semantic_scholar_request_delay_seconds,
+    )
     downloader = ArxivPdfDownloader(pdf_directory=DATA_DIRECTORY / "pdfs")
     run_collection(
         source=source,

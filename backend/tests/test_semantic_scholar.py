@@ -7,9 +7,11 @@ class FakeTransport:
     def __init__(self, responses: list[HttpResponse]) -> None:
         self.responses = responses
         self.calls = 0
+        self.headers: list[dict[str, str]] = []
 
     def __call__(self, method, url, headers, body) -> HttpResponse:
-        del method, url, headers, body
+        del method, url, body
+        self.headers.append(headers)
         response = self.responses[self.calls]
         self.calls += 1
         return response
@@ -48,6 +50,41 @@ def test_fetch_papers_uses_cached_raw_response(tmp_path) -> None:
     assert first == second
     assert first[0].arxiv_id == "2401.00001"
     assert transport.calls == 1
+
+
+def test_client_without_key_omits_key_header_and_waits_five_seconds(tmp_path) -> None:
+    transport = FakeTransport([HttpResponse(200, {}, []), HttpResponse(200, {}, [])])
+    waits: list[float] = []
+    client = SemanticScholarClient(
+        api_key=None,
+        cache=RawResponseCache(tmp_path / "cache"),
+        transport=transport,
+        sleep=waits.append,
+        monotonic=lambda: 0.0,
+    )
+
+    client.fetch_papers(["ARXIV:2401.00001"])
+    client.fetch_papers(["ARXIV:2401.00002"])
+
+    assert all("x-api-key" not in headers for headers in transport.headers)
+    assert waits == [5.0]
+
+
+def test_authenticated_client_waits_one_second_by_default(tmp_path) -> None:
+    transport = FakeTransport([HttpResponse(200, {}, []), HttpResponse(200, {}, [])])
+    waits: list[float] = []
+    client = SemanticScholarClient(
+        api_key="test-key",
+        cache=RawResponseCache(tmp_path / "cache"),
+        transport=transport,
+        sleep=waits.append,
+        monotonic=lambda: 0.0,
+    )
+
+    client.fetch_papers(["ARXIV:2401.00001"])
+    client.fetch_papers(["ARXIV:2401.00002"])
+
+    assert waits == [1.0]
 
 
 def test_fetch_citations_reports_records_beyond_api_cap(tmp_path) -> None:
