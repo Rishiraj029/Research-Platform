@@ -61,3 +61,8 @@ Format: decision, other option, reason, when to think again.
 - **Other option:** resolve `.env` relative to the current working directory.
 - **Reason:** project commands run from `backend/`, while `.env.example` and Docker Compose use the repository root.
 - **Again if:** separate environment files are needed for different services.
+
+## D13: Allow slower public Semantic Scholar access without a key
+- **Other option:** make an API key mandatory for every collector run.
+- **Reason:** most Graph API endpoints support public access; five-second pacing is more cautious without a key, while an optional key enables the authenticated one-second pace.
+- **Again if:** the collector's endpoints begin requiring authentication or anonymous requests are consistently throttled.

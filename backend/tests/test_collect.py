@@ -14,10 +14,11 @@ def test_cli_runs_without_api_key_and_prints_slow_mode_warning(monkeypatch, caps
         "Settings",
         lambda: SimpleNamespace(
             semantic_scholar_api_key=None,
-            semantic_scholar_request_delay_seconds=None,
+            semantic_scholar_request_delay_seconds=2.5,
         ),
     )
     source_settings: dict[str, object] = {}
+    run_calls: list[dict[str, object]] = []
 
     class FakeClient:
         def __init__(self, *, api_key, cache, request_delay_seconds) -> None:
@@ -27,11 +28,16 @@ def test_cli_runs_without_api_key_and_prints_slow_mode_warning(monkeypatch, caps
 
     monkeypatch.setattr(collect, "SemanticScholarClient", FakeClient)
     monkeypatch.setattr(collect, "ArxivPdfDownloader", lambda **kwargs: None)
-    monkeypatch.setattr(collect, "run_collection", lambda **kwargs: None)
+
+    def run_with_fake_client(**kwargs) -> None:
+        run_calls.append(kwargs)
+
+    monkeypatch.setattr(collect, "run_collection", run_with_fake_client)
 
     collect.main()
 
-    assert source_settings == {"api_key": None, "request_delay_seconds": None}
+    assert source_settings == {"api_key": None, "request_delay_seconds": 2.5}
+    assert len(run_calls) == 1
     assert capsys.readouterr().out.splitlines()[0] == (
         "Running without API key: slower and may hit rate limits."
     )
@@ -59,4 +65,6 @@ def test_cli_stops_cleanly_after_rate_limit_exhaustion(monkeypatch, capsys) -> N
         collect.main()
 
     assert error.value.code == 1
-    assert "Fetched responses remain cached; re-run to continue." in capsys.readouterr().err
+    stderr = capsys.readouterr().err
+    assert "Fetched responses remain cached; re-run to continue." in stderr
+    assert "Traceback" not in stderr

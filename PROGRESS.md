@@ -6,8 +6,8 @@ Keep it short: current truth at the top, history at the bottom.
 ## Now
 - **Phase:** 1 (baseline)
 - **Current feature:** F02 paper collector (DONE; live API smoke test remains for the user)
-- **Last working step:** capped exponential retry delays, added a clean rate-limit stop message, and proved cached work is reused on rerun; 28 tests and Ruff pass
-- **Exact next step:** update the F02 feature guide for optional keys, pacing, retries, and resumability; run final checks
+- **Last working step:** completed the no-key path, pacing, capped retries, clean rate-limit stops, cache-resume tests, and F02 docs; 28 tests and Ruff pass
+- **Exact next step:** run `uv run python -m app.ingest.collect --limit 20 --dry-run` and review its output before running `--limit 20`
 - **Broken right now:** no live API collection has been run; automated tests use fakes
 
 ## Features
@@ -46,9 +46,10 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-26: finished no-key behavior, 5-second no-key/1-second keyed pacing with override, capped 429 backoff, cache-resume handling, and F02 docs. Full suite: 28 passed; Ruff passes. No live collection run. Exact next step: user reviews `--limit 20 --dry-run`.
 - 2026-12-26: capped exponential 429 backoff (60 seconds), kept `Retry-After`, and added a clean stop message that directs reruns to cached work. Fake tests verify a 429-then-success and stop/rerun behavior. Full suite: 28 passed; Ruff passes.
 - 2026-12-26: made Semantic Scholar keys optional; no-key runs print the requested notice and pace requests at 5 seconds (1 second with a key), with an environment override. Full suite: 25 passed; Ruff passes.
-- 2026-12-26: fixed F02 settings to load the repository-root `.env` regardless of current directory; added the API-key placeholder to `.env.example` and tests. Full suite: 23 passed; Ruff passes. No key was found in settings, so live collection remains blocked until the user configures one.
+- 2026-12-26: fixed F02 settings to load the repository-root `.env` regardless of current directory; added the API-key placeholder and tests. No key was found at that time, which prompted the following no-key mode.
 - 2026-12-26: completed F02 documentation and recorded the one-hop corpus decision; summary-output assertions pass. Full suite: 20 passed; Ruff passes. No live API calls were made. User's live checks: `--dry-run` and `--limit 20`.
 - 2026-12-26: added and tested warnings for truncated selected-paper reference lists; dry-run tests verify top/lowest 30 output and seed truncation warnings. Full test suite: 20 passed; Ruff passes.
 - 2026-12-26: completed the F02 CLI/storage and dry-run summary; reserved all 18 seeds before ranking candidates. Full test suite: 17 passed; Ruff and CLI `--help` pass. Next: surface selected-reference truncation warnings and finish docs; no live API collection run.
