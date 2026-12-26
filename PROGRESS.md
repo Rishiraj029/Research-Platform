@@ -6,9 +6,9 @@ Keep it short: current truth at the top, history at the bottom.
 ## Now
 - **Phase:** 1 (baseline)
 - **Current feature:** F02 paper collector (DOING)
-- **Last working step:** added resumable arXiv PDF downloads that skip existing files and report failures; 11 collector tests and Ruff checks pass
-- **Exact next step:** add the collector command-line interface, persisted metadata/link files and summaries
-- **Broken right now:** nothing
+- **Last working step:** added the collector CLI, cache-only dry-run reports, JSONL output, and reserved all 18 seeds before ranking remaining slots; 17 tests and Ruff pass
+- **Exact next step:** report and test truncation warnings for selected-paper references, then finish F02 documentation
+- **Broken right now:** selected-paper reference lists can be truncated without a warning; no live collection has been run
 
 ## Features
 Status: TODO, DOING, DONE
@@ -46,6 +46,7 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-26: completed the F02 CLI/storage and dry-run summary; reserved all 18 seeds before ranking candidates. Full test suite: 17 passed; Ruff and CLI `--help` pass. Next: surface selected-reference truncation warnings and finish docs; no live API collection run.
 - 2026-12-26: started F02 on `feat/F02-collector`; added a disk cache, rate-limited Semantic Scholar client, one-hop RAG topic filter/ranking, internal citation collection and resumable arXiv downloads. 11 collector tests and Ruff pass.
 - 2026-12-24: raised the Neo4j healthcheck timeout to 30 seconds after `cypher-shell` took 14.5 seconds; verified healthy, stop/unreachable and start/recovery behavior, 3 tests, Ruff and `.env` ignore.
 - 2026-12-23: finished F01 verification. Docker Compose is healthy, 2 tests pass, Ruff passes, `/health` handles stop/restart, and `.env` is ignored.

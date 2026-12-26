@@ -1,0 +1,55 @@
+"""Run the F02 paper collector from the command line."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from app.config import Settings
+from app.ingest.arxiv import ArxivPdfDownloader
+from app.ingest.cache import RawResponseCache
+from app.ingest.models import CollectorOptions
+from app.ingest.runner import run_collection
+from app.ingest.semantic_scholar import SemanticScholarClient
+from app.ingest.storage import write_collection
+
+DATA_DIRECTORY = Path(__file__).resolve().parents[2] / "data"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Collect a connected RAG paper corpus.")
+    parser.add_argument(
+        "--limit", type=int, default=500, help="Maximum selected papers (minimum 18)."
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Fetch and rank, but write only API cache."
+    )
+    parser.add_argument(
+        "--clear-cache",
+        action="store_true",
+        help="Delete cached raw API responses before collecting.",
+    )
+    arguments = parser.parse_args()
+    options = CollectorOptions(
+        limit=arguments.limit, dry_run=arguments.dry_run, clear_cache=arguments.clear_cache
+    )
+    settings = Settings()
+    if not settings.semantic_scholar_api_key:
+        parser.error("SEMANTIC_SCHOLAR_API_KEY must be set in the environment.")
+
+    cache = RawResponseCache(DATA_DIRECTORY / "cache")
+    if options.clear_cache:
+        print(f"Cleared {cache.clear()} cached API responses.")
+
+    source = SemanticScholarClient(api_key=settings.semantic_scholar_api_key, cache=cache)
+    downloader = ArxivPdfDownloader(pdf_directory=DATA_DIRECTORY / "pdfs")
+    run_collection(
+        source=source,
+        downloader=downloader,
+        options=options,
+        write_collection=lambda **kwargs: write_collection(data_directory=DATA_DIRECTORY, **kwargs),
+        output=sys.stdout,
+    )
+
+
+if __name__ == "__main__":
+    main()

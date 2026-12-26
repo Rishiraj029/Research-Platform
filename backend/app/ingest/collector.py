@@ -92,10 +92,8 @@ def collect_one_hop(source: PaperSource, limit: int) -> SelectionResult:
         papers=paper_by_id.values(),
         connections_by_candidate=connections_by_candidate,
         limit=limit,
+        reserved_paper_ids=[seed.paper_id for seed in seeds],
     )
-    selected_ids = {candidate.paper.paper_id for candidate in selected}
-    if not {seed.paper_id for seed in seeds}.issubset(selected_ids):
-        raise ValueError("An approved seed failed the fixed paper eligibility rules.")
     return SelectionResult(selected=selected, citation_warnings=warnings)
 
 
@@ -104,25 +102,48 @@ def rank_eligible_papers(
     papers: Iterable[PaperMetadata],
     connections_by_candidate: dict[str, set[str]],
     limit: int,
+    reserved_paper_ids: Sequence[str] = (),
 ) -> list[CandidateScore]:
-    """Rank eligible papers by seed links, then citation count, with stable ties."""
-    eligible = [paper for paper in papers if is_eligible(paper)]
-    scored = [
+    """Keep reserved papers first, then fill the limit with ranked eligible papers."""
+    paper_by_id = {paper.paper_id: paper for paper in papers}
+    reserved_ids = list(dict.fromkeys(reserved_paper_ids))
+    reserved_id_set = set(reserved_ids)
+    if len(reserved_ids) > limit:
+        raise ValueError("The limit cannot be smaller than the number of reserved papers.")
+    missing_reserved_ids = reserved_id_set - set(paper_by_id)
+    if missing_reserved_ids:
+        raise ValueError("Reserved papers are missing from the metadata response.")
+
+    reserved = [paper_by_id[paper_id] for paper_id in reserved_ids]
+    eligible = [
+        paper
+        for paper in paper_by_id.values()
+        if paper.paper_id not in reserved_id_set and is_eligible(paper)
+    ]
+    reserved_scores = [
+        CandidateScore(
+            paper=paper,
+            seed_connection_count=len(connections_by_candidate.get(paper.paper_id, set())),
+        )
+        for paper in reserved
+    ]
+    scored_candidates = [
         CandidateScore(
             paper=paper,
             seed_connection_count=len(connections_by_candidate.get(paper.paper_id, set())),
         )
         for paper in eligible
     ]
-    return sorted(
-        scored,
+    ranked_candidates = sorted(
+        scored_candidates,
         key=lambda candidate: (
             -candidate.seed_connection_count,
             -candidate.paper.citation_count,
             candidate.paper.title.casefold(),
             candidate.paper.paper_id,
         ),
-    )[:limit]
+    )
+    return reserved_scores + ranked_candidates[: limit - len(reserved_scores)]
 
 
 def is_eligible(paper: PaperMetadata) -> bool:

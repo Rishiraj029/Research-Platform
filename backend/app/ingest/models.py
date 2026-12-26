@@ -44,6 +44,13 @@ class SelectionResult(BaseModel):
 class InternalCitationResult(BaseModel):
     pairs: list[CitationPair]
     papers_with_links: int = Field(ge=0)
+    reference_warnings: list[CitationWarning] = Field(default_factory=list)
+
+
+class CollectorOptions(BaseModel):
+    limit: int = Field(default=500, ge=18)
+    dry_run: bool = False
+    clear_cache: bool = False
 
 
 class PdfDownloadResult(BaseModel):

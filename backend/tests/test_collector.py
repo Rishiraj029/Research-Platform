@@ -1,5 +1,7 @@
 from app.ingest.collector import (
+    SEED_ARXIV_IDS,
     collect_internal_citations,
+    collect_one_hop,
     is_eligible,
     most_connected_papers,
     rank_eligible_papers,
@@ -48,6 +50,50 @@ def test_ranking_uses_seed_connections_before_citation_count() -> None:
     )
 
     assert [candidate.paper.paper_id for candidate in selected] == ["two", "one"]
+
+
+def test_one_hop_keeps_all_seeds_then_fills_with_top_candidates() -> None:
+    seeds = [
+        paper(
+            f"seed-{index}",
+            title=f"Seed RAG paper {index}",
+            arxiv_id=arxiv_id,
+            citation_count=0,
+        )
+        for index, arxiv_id in enumerate(SEED_ARXIV_IDS)
+    ]
+    candidates = [
+        paper("candidate-1", citation_count=300),
+        paper("candidate-2", citation_count=200),
+        paper("candidate-3", citation_count=100),
+    ]
+    papers_by_id = {
+        **{f"ARXIV:{seed.arxiv_id}": seed for seed in seeds},
+        **{seed.paper_id: seed for seed in seeds},
+        **{candidate.paper_id: candidate for candidate in candidates},
+    }
+
+    class SeedSource:
+        def fetch_papers(self, paper_ids):
+            return [papers_by_id[paper_id] for paper_id in paper_ids if paper_id in papers_by_id]
+
+        def fetch_references(self, current_paper):
+            candidate_ids = (
+                [candidate.paper_id for candidate in candidates]
+                if current_paper.paper_id == seeds[0].paper_id
+                else []
+            )
+            return LinkedPaperIds(paper_ids=candidate_ids)
+
+        def fetch_citations(self, current_paper):
+            del current_paper
+            return LinkedPaperIds(paper_ids=[])
+
+    selected = collect_one_hop(SeedSource(), limit=20).selected
+    selected_ids = [candidate.paper.paper_id for candidate in selected]
+
+    assert selected_ids[: len(seeds)] == [seed.paper_id for seed in seeds]
+    assert selected_ids[len(seeds) :] == ["candidate-1", "candidate-2"]
 
 
 def test_dry_run_summaries_count_connections_and_years() -> None:
