@@ -1,5 +1,7 @@
 """Validated data passed between the paper collector's small modules."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -42,3 +44,10 @@ class SelectionResult(BaseModel):
 class InternalCitationResult(BaseModel):
     pairs: list[CitationPair]
     papers_with_links: int = Field(ge=0)
+
+
+class PdfDownloadResult(BaseModel):
+    paper_id: str
+    arxiv_id: str
+    status: Literal["downloaded", "skipped", "failed"]
+    detail: str | None = None

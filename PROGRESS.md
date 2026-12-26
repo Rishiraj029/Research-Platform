@@ -6,8 +6,8 @@ Keep it short: current truth at the top, history at the bottom.
 ## Now
 - **Phase:** 1 (baseline)
 - **Current feature:** F02 paper collector (DOING)
-- **Last working step:** added one-hop RAG-paper selection, fixed topic filtering, ranking, dry-run statistics and internal-citation collection; 9 collector tests and Ruff checks pass
-- **Exact next step:** add resumable arXiv PDF downloads and the collector command-line interface
+- **Last working step:** added resumable arXiv PDF downloads that skip existing files and report failures; 11 collector tests and Ruff checks pass
+- **Exact next step:** add the collector command-line interface, persisted metadata/link files and summaries
 - **Broken right now:** nothing
 
 ## Features
@@ -46,7 +46,7 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
-- 2026-12-26: started F02 on `feat/F02-collector`; added a disk cache, rate-limited Semantic Scholar client, one-hop RAG topic filter/ranking and internal citation collection. 9 collector tests and Ruff pass.
+- 2026-12-26: started F02 on `feat/F02-collector`; added a disk cache, rate-limited Semantic Scholar client, one-hop RAG topic filter/ranking, internal citation collection and resumable arXiv downloads. 11 collector tests and Ruff pass.
 - 2026-12-24: raised the Neo4j healthcheck timeout to 30 seconds after `cypher-shell` took 14.5 seconds; verified healthy, stop/unreachable and start/recovery behavior, 3 tests, Ruff and `.env` ignore.
 - 2026-12-23: finished F01 verification. Docker Compose is healthy, 2 tests pass, Ruff passes, `/health` handles stop/restart, and `.env` is ignored.
 - 2026-12-23: fixed the added homepage route by moving it into `app/api/home.py`; added a homepage test.
