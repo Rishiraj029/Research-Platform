@@ -2,6 +2,7 @@ from io import StringIO
 
 from app.ingest.models import (
     CandidateScore,
+    CitationPair,
     CitationWarning,
     CollectorOptions,
     InternalCitationResult,
@@ -100,15 +101,23 @@ def test_real_summary_prints_truncated_selected_reference_warning() -> None:
                 "arxiv_id": "2401.00001",
             },
             seed_connection_count=1,
-        )
+        ),
+        CandidateScore(
+            paper={
+                "paper_id": "paper-2",
+                "title": "Second retrieval paper",
+                "abstract": "Uses retrieval.",
+                "year": 2024,
+                "arxiv_id": "2401.00002",
+            },
+            seed_connection_count=1,
+        ),
     ]
     internal = InternalCitationResult(
-        pairs=[],
-        papers_with_links=0,
+        pairs=[CitationPair(citing_paper_id="paper-1", cited_paper_id="paper-2")],
+        papers_with_links=2,
         reference_warnings=[
-            CitationWarning(
-                paper_id="paper-1", title="Retrieval paper", missing_count=4
-            )
+            CitationWarning(paper_id="paper-1", title="Retrieval paper", missing_count=4)
         ],
     )
 
@@ -133,3 +142,7 @@ def test_real_summary_prints_truncated_selected_reference_warning() -> None:
         "WARNING: reference list cut off for Retrieval paper (paper-1); "
         "4 references were not fetched."
     ) in output.getvalue()
+    assert "Papers with internal links: 2" in output.getvalue()
+    assert "10 papers with the most internal citation links:" in output.getvalue()
+    assert "- Retrieval paper | internal links: 1" in output.getvalue()
+    assert "- Second retrieval paper | internal links: 1" in output.getvalue()

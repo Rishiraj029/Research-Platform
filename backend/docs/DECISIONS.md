@@ -51,3 +51,8 @@ Format: decision, other option, reason, when to think again.
 - **Other option:** a 5-second timeout.
 - **Reason:** `cypher-shell` starts a JVM each time. A local check took 14.5 seconds, so the healthcheck uses a 30-second timeout, 30-second interval, five retries and a 60-second startup period.
 - **Again if:** the check is still flaky; measure and report the timings before changing the timeout.
+
+## D11: Keep a fixed-seed, one-hop paper corpus
+- **Other option:** random papers or a two-hop citation expansion.
+- **Reason:** retaining the 18 approved seeds and ranking one-hop candidates by distinct seed connections makes a small corpus connected and explainable.
+- **Again if:** the first corpus does not provide enough coverage for the retrieval questions.

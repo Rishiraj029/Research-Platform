@@ -5,10 +5,10 @@ Keep it short: current truth at the top, history at the bottom.
 
 ## Now
 - **Phase:** 1 (baseline)
-- **Current feature:** F02 paper collector (DOING)
-- **Last working step:** completed the collector CLI and JSONL output, reserved all 18 seeds, and added warnings for truncated seed and selected-paper link lists; 20 tests and Ruff pass
-- **Exact next step:** write the F02 feature guide, update the feature index and design decisions, then run final safe checks
-- **Broken right now:** no live collection has been run; real API behavior remains unverified
+- **Current feature:** F02 paper collector (DONE; live API smoke test remains for the user)
+- **Last working step:** completed F02 code, tests, feature guide, feature index, and design decision; 20 tests and Ruff pass
+- **Exact next step:** start F03 PDF parsing by reviewing its scope and adding fixture-based parser tests
+- **Broken right now:** live Semantic Scholar/arXiv calls have not been run; all automated API tests use fakes
 
 ## Features
 Status: TODO, DOING, DONE
@@ -16,7 +16,7 @@ Status: TODO, DOING, DONE
 | ID | Feature | Phase | Target | Status |
 |----|---------|-------|--------|--------|
 | F01 | Project skeleton | 1 | 21 Dec to 3 Jan | DONE |
-| F02 | Paper collector | 1 | 21 Dec to 3 Jan | DOING |
+| F02 | Paper collector | 1 | 21 Dec to 3 Jan | DONE |
 | F03 | PDF parsing and fixed chunks | 1 | 21 Dec to 3 Jan | TODO |
 | F04 | Embeddings and vector search | 1 | 21 Dec to 3 Jan | TODO |
 | F05 | Baseline answer with citations | 1 | 21 Dec to 3 Jan | TODO |
@@ -46,6 +46,7 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-26: completed F02 documentation and recorded the one-hop corpus decision; summary-output assertions pass. Full suite: 20 passed; Ruff passes. No live API calls were made. User's live checks: `--dry-run` and `--limit 20`.
 - 2026-12-26: added and tested warnings for truncated selected-paper reference lists; dry-run tests verify top/lowest 30 output and seed truncation warnings. Full test suite: 20 passed; Ruff passes.
 - 2026-12-26: completed the F02 CLI/storage and dry-run summary; reserved all 18 seeds before ranking candidates. Full test suite: 17 passed; Ruff and CLI `--help` pass. Next: surface selected-reference truncation warnings and finish docs; no live API collection run.
 - 2026-12-26: started F02 on `feat/F02-collector`; added a disk cache, rate-limited Semantic Scholar client, one-hop RAG topic filter/ranking, internal citation collection and resumable arXiv downloads. 11 collector tests and Ruff pass.
