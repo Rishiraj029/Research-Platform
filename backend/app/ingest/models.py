@@ -26,3 +26,19 @@ class CitationPair(BaseModel):
 class CandidateScore(BaseModel):
     paper: PaperMetadata
     seed_connection_count: int = Field(ge=0)
+
+
+class CitationWarning(BaseModel):
+    paper_id: str
+    title: str
+    missing_count: int = Field(gt=0)
+
+
+class SelectionResult(BaseModel):
+    selected: list[CandidateScore]
+    citation_warnings: list[CitationWarning] = Field(default_factory=list)
+
+
+class InternalCitationResult(BaseModel):
+    pairs: list[CitationPair]
+    papers_with_links: int = Field(ge=0)
