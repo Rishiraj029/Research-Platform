@@ -13,6 +13,11 @@ class PaperMetadata(BaseModel):
     reference_count: int = 0
 
 
+class LinkedPaperIds(BaseModel):
+    paper_ids: list[str]
+    missing_count: int = Field(ge=0, default=0)
+
+
 class CitationPair(BaseModel):
     citing_paper_id: str
     cited_paper_id: str

@@ -6,8 +6,8 @@ Keep it short: current truth at the top, history at the bottom.
 ## Now
 - **Phase:** 1 (baseline)
 - **Current feature:** F02 paper collector (DOING)
-- **Last working step:** added the collector's raw API-response cache, validated data models, and cache tests; 2 tests and Ruff checks pass
-- **Exact next step:** add the rate-limited Semantic Scholar client and its fake-client tests
+- **Last working step:** added a cached, rate-limited Semantic Scholar client; cache, paging-cutoff and 429-retry tests pass
+- **Exact next step:** add one-hop filtering, ranking and internal-citation collection
 - **Broken right now:** nothing
 
 ## Features
