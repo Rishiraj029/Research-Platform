@@ -6,9 +6,9 @@ Keep it short: current truth at the top, history at the bottom.
 ## Now
 - **Phase:** 1 (baseline)
 - **Current feature:** F02 paper collector (DOING)
-- **Last working step:** added the collector CLI, cache-only dry-run reports, JSONL output, and reserved all 18 seeds before ranking remaining slots; 17 tests and Ruff pass
-- **Exact next step:** report and test truncation warnings for selected-paper references, then finish F02 documentation
-- **Broken right now:** selected-paper reference lists can be truncated without a warning; no live collection has been run
+- **Last working step:** completed the collector CLI and JSONL output, reserved all 18 seeds, and added warnings for truncated seed and selected-paper link lists; 20 tests and Ruff pass
+- **Exact next step:** write the F02 feature guide, update the feature index and design decisions, then run final safe checks
+- **Broken right now:** no live collection has been run; real API behavior remains unverified
 
 ## Features
 Status: TODO, DOING, DONE
@@ -46,6 +46,7 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-26: added and tested warnings for truncated selected-paper reference lists; dry-run tests verify top/lowest 30 output and seed truncation warnings. Full test suite: 20 passed; Ruff passes.
 - 2026-12-26: completed the F02 CLI/storage and dry-run summary; reserved all 18 seeds before ranking candidates. Full test suite: 17 passed; Ruff and CLI `--help` pass. Next: surface selected-reference truncation warnings and finish docs; no live API collection run.
 - 2026-12-26: started F02 on `feat/F02-collector`; added a disk cache, rate-limited Semantic Scholar client, one-hop RAG topic filter/ranking, internal citation collection and resumable arXiv downloads. 11 collector tests and Ruff pass.
 - 2026-12-24: raised the Neo4j healthcheck timeout to 30 seconds after `cypher-shell` took 14.5 seconds; verified healthy, stop/unreachable and start/recovery behavior, 3 tests, Ruff and `.env` ignore.

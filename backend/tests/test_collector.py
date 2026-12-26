@@ -137,3 +137,25 @@ def test_internal_citations_keep_only_selected_papers_and_rank_link_counts() -> 
         ("a", 2),
         ("b", 2),
     ]
+
+
+def test_internal_citations_report_truncated_reference_lists() -> None:
+    class TruncatedSource:
+        def fetch_references(self, current_paper: PaperMetadata) -> LinkedPaperIds:
+            del current_paper
+            return LinkedPaperIds(paper_ids=[], missing_count=3)
+
+    selected = [
+        CandidateScore(paper=paper("a", title="Paper A"), seed_connection_count=1),
+        CandidateScore(paper=paper("b", title="Paper B"), seed_connection_count=1),
+    ]
+
+    result = collect_internal_citations(TruncatedSource(), selected)
+
+    assert [
+        (warning.paper_id, warning.title, warning.missing_count)
+        for warning in result.reference_warnings
+    ] == [
+        ("a", "Paper A", 3),
+        ("b", "Paper B", 3),
+    ]

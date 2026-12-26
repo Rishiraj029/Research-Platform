@@ -167,8 +167,17 @@ def collect_internal_citations(
     """Fetch selected papers' references and retain only edges inside the selected corpus."""
     selected_ids = {candidate.paper.paper_id for candidate in selected}
     pairs: set[tuple[str, str]] = set()
+    warnings: list[CitationWarning] = []
     for candidate in selected:
         references = source.fetch_references(candidate.paper)
+        if references.missing_count:
+            warnings.append(
+                CitationWarning(
+                    paper_id=candidate.paper.paper_id,
+                    title=candidate.paper.title,
+                    missing_count=references.missing_count,
+                )
+            )
         for cited_paper_id in references.paper_ids:
             if cited_paper_id in selected_ids:
                 pairs.add((candidate.paper.paper_id, cited_paper_id))
@@ -182,7 +191,11 @@ def collect_internal_citations(
         for pair in citation_pairs
         for paper_id in (pair.citing_paper_id, pair.cited_paper_id)
     }
-    return InternalCitationResult(pairs=citation_pairs, papers_with_links=len(linked_paper_ids))
+    return InternalCitationResult(
+        pairs=citation_pairs,
+        papers_with_links=len(linked_paper_ids),
+        reference_warnings=warnings,
+    )
 
 
 def seed_connection_histogram(selected: Sequence[CandidateScore]) -> dict[str, int]:
