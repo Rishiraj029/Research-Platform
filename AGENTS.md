@@ -20,7 +20,7 @@ Read `backend/docs/EVALUATION.md` before any retrieval, generation or evaluation
 Read `backend/docs/DECISIONS.md` before suggesting a different tool or design.
 
 ## How to work
-1. **Plan first.** List the files you will add or change, the steps, and how we will test. Wait for "go".
+1. **Plan first.** List the files you will add or change, the steps, and how we will test. Also list the new concepts the feature uses (one line each) and the main alternative you did not choose. Wait for "go".
 2. **One feature at a time**, each on its own branch `feat/FNN-short-name`. The user merges.
    Do only what the feature asks. Put other ideas under "Ideas" in `PROGRESS.md`.
 3. **Small steps.** After each working step: run tests, update "Now" in `PROGRESS.md`, commit. A free tool can run out of quota at any moment, so never leave this to the end.
@@ -30,14 +30,21 @@ Read `backend/docs/DECISIONS.md` before suggesting a different tool or design.
 
 ## Definition of done (every feature)
 - [ ] Code works and the user can run it with the commands you give
+- [ ] Manual test steps in the feature doc, each one actually run by you first
 - [ ] Tests added and passing, lint passing
 - [ ] Feature doc written: `backend/docs/features/FNN-short-name.md`, copied from `_TEMPLATE.md`
+- [ ] Feature doc checked against the code (every file, function and command it names exists and works)
 - [ ] Feature list updated in `backend/docs/features/README.md`
 - [ ] `PROGRESS.md` updated
 - [ ] New design choices added to `backend/docs/DECISIONS.md`
 - [ ] Committed
 
-**The feature doc is required, not optional.** The user studies it before interviews. Write it in very simple language, say what each file does, and describe only what the code really does. If a feature changes later, update its doc.
+**The feature doc is required, not optional.** The user builds first and studies later, so the doc must teach the feature from zero. Follow `_TEMPLATE.md`. Write it after tests pass and before the final commit.
+- Simple English. Explain each new term once.
+- Describe only what the code really does. Never invent files, functions, results or commands.
+- Cover the important logic and new concepts. Do not explain every line. Aim for about 2 pages.
+- Interview answers must match the real code. No exaggeration and no numbers that are not in `backend/eval/runs/`.
+- If a feature changes later, update its doc in the same commit.
 
 ## Code rules
 - Python 3.11+, FastAPI, type hints, Pydantic for all inputs and outputs.
@@ -47,6 +54,9 @@ Read `backend/docs/DECISIONS.md` before suggesting a different tool or design.
 - Settings come from environment variables. Model names are never hard-coded in logic.
 - Tests must not call real LLM or paper APIs. Use fakes and small fixtures.
 - Comments explain why, not what.
+- Prefer simple, readable code over clever code. Clear names, small functions with one job.
+- No new class, design pattern or dependency unless the feature needs it. If you add one, say why in the plan.
+- Follow the existing structure and conventions. Do not hide complexity to make code look simple.
 
 ## Commands (create these in F01, then keep this list correct)
 ```

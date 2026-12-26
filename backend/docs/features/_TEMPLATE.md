@@ -1,43 +1,83 @@
 # FNN: Feature name
 
-Status: DONE | Date: YYYY-MM-DD | Commit: abc1234
+Status: DONE | Date: YYYY-MM-DD | Branch: feat/FNN-name | Commit: abc1234
 
-## In one line
-What this feature does, in words a friend would understand.
+Keep this to about 2 pages. Explain important logic and new ideas, not every line.
 
-## Why we need it
+## 1. The problem
+What is missing or painful without this feature? 2-4 sentences.
 
-## How it works
-1. Step by step, from input to output.
+## 2. What it does, and what it does NOT do
+- Does:
+- Does not (on purpose, or not yet):
 
-## Files
-| File | What it does |
-|------|--------------|
+## 3. Concepts used
+| Concept or tool | Simple explanation | Why we need it here |
+|-----------------|--------------------|---------------------|
+
+## 4. How it works (data flow)
+A small picture or numbered steps, from input to output.
+```
+input -> step -> step -> output
+```
+
+## 5. Files
+| File | Its one job |
+|------|-------------|
 | `backend/app/...` | |
 
-## Main code to remember
-The 2 or 3 most important functions, and what each takes in and gives back.
+## 6. Important functions and classes
+| Name | Takes in | Gives back | Job |
+|------|----------|------------|-----|
 
-## Choices and trade-offs
-What we picked, what we did not pick, and why.
+## 7. Why this approach
+| Option | Why we chose it, or why not |
+|--------|-----------------------------|
+| Chosen: | |
+| Other: | |
 
-## How to run it
-```
-command
-```
-What you should see:
+## 8. How it connects to PaperGraph
+What comes before it, what uses it later, and which data it reads or writes.
 
-## How it is tested
+## 9. Run and test it yourself
+Every step here was run by the agent first. You run it again on your own.
 
-## Problems we hit and how we fixed them
+| # | Command | What it does | Success looks like | If it fails, check |
+|---|---------|--------------|--------------------|--------------------|
+| 1 | | | | |
 
-## Limits
-What it does not do well yet.
+Automated tests (run by `pytest`): what they cover.
+Manual checks (only you can do): what to look at with your own eyes.
 
-## Interview questions
-**Q:**
-**A:** (short, simple, true to this code)
+## 10. Common errors and how to debug them
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
 
-## New words
+## 11. Limits and known issues
+
+## 12. Be able to explain without AI
+- [ ] (4-6 things, for example: the data flow in 60 seconds, why we chose X over Y)
+
+## 13. Interview preparation
+**How I would describe it to a recruiter (3-4 sentences):**
+
+**Questions and answers (5-8, based on this real code):**
+1. Q: ...
+   A: ...
+
+**Self-test (3 questions, answers at the very bottom of this file):**
+1.
+2.
+3.
+
+**Concepts to revise:**
+
+## 14. New words
 | Word | Meaning |
 |------|---------|
+
+---
+Self-test answers:
+1.
+2.
+3.
