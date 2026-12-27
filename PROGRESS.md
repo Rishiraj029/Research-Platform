@@ -5,10 +5,10 @@ Keep it short: current truth at the top, history at the bottom.
 
 ## Now
 - **Phase:** 1 (baseline)
-- **Current feature:** F02 paper collector (DONE; live API smoke test remains for the user)
+- **Current feature:** F02 paper collector (implementation complete; live API verification pending)
 - **Last working step:** made CLI exit codes explicit (`0` on success, `1` after rate-limit exhaustion); all 28 tests and Ruff pass
-- **Exact next step:** wait for the Semantic Scholar API key, then run the F02 dry-run preview
-- **Broken right now:** no live API collection has been run; automated tests use fakes
+- **Exact next step:** after the Semantic Scholar API key arrives, run F02 dry-run from `backend` and review the selection summary
+- **Broken right now:** no live dry-run has completed; unauthenticated attempts were stopped by repeated HTTP 429 responses
 
 ## Features
 Status: TODO, DOING, DONE
@@ -16,7 +16,7 @@ Status: TODO, DOING, DONE
 | ID | Feature | Phase | Target | Status |
 |----|---------|-------|--------|--------|
 | F01 | Project skeleton | 1 | 21 Dec to 3 Jan | DONE |
-| F02 | Paper collector | 1 | 21 Dec to 3 Jan | DONE |
+| F02 | Paper collector | 1 | 21 Dec to 3 Jan | DOING |
 | F03 | PDF parsing and fixed chunks | 1 | 21 Dec to 3 Jan | TODO |
 | F04 | Embeddings and vector search | 1 | 21 Dec to 3 Jan | TODO |
 | F05 | Baseline answer with citations | 1 | 21 Dec to 3 Jan | TODO |
@@ -36,7 +36,7 @@ Status: TODO, DOING, DONE
 No runs yet. Add one line per evaluation run: date, run file, system, main numbers.
 
 ## Known issues
-None yet.
+- No live F02 dry-run has completed; anonymous Semantic Scholar requests were rate-limited.
 
 ## Ideas (not now)
 - Go ingestion workers
@@ -46,6 +46,7 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-27: checked F02 guide against current implementation and developer's live-run output. Clarified that the live preview is still pending, anonymous calls have been rate-limited, and the top-30 list starts with reserved seeds. No code changes.
 - 2026-12-27: made CLI exit codes explicit and tested success (`0`) and rate-limit stop (`1`) paths. Full suite: 28 passed; Ruff passes. No API requests made.
 - 2026-12-26: finished no-key behavior, 5-second no-key/1-second keyed pacing with override, capped 429 backoff, cache-resume handling, and F02 docs. Full suite: 28 passed; Ruff passes. No live collection run. Exact next step: user reviews `--limit 20 --dry-run`.
 - 2026-12-26: capped exponential 429 backoff (60 seconds), kept `Retry-After`, and added a clean stop message that directs reruns to cached work. Fake tests verify a 429-then-success and stop/rerun behavior. Full suite: 28 passed; Ruff passes.
