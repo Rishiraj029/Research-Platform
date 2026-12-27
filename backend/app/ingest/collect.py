@@ -18,7 +18,7 @@ from app.ingest.storage import write_collection
 DATA_DIRECTORY = Path(__file__).resolve().parents[2] / "data"
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(description="Collect a connected RAG paper corpus.")
     parser.add_argument(
         "--limit", type=int, default=500, help="Maximum selected papers (minimum 18)."
@@ -65,8 +65,9 @@ def main() -> None:
             "Fetched responses remain cached; re-run to continue.",
             file=sys.stderr,
         )
-        raise SystemExit(1) from error
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

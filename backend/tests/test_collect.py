@@ -1,8 +1,6 @@
 import sys
 from types import SimpleNamespace
 
-import pytest
-
 import app.ingest.collect as collect
 from app.ingest.semantic_scholar import SemanticScholarRateLimitError
 
@@ -34,8 +32,9 @@ def test_cli_runs_without_api_key_and_prints_slow_mode_warning(monkeypatch, caps
 
     monkeypatch.setattr(collect, "run_collection", run_with_fake_client)
 
-    collect.main()
+    exit_code = collect.main()
 
+    assert exit_code == 0
     assert source_settings == {"api_key": None, "request_delay_seconds": 2.5}
     assert len(run_calls) == 1
     assert capsys.readouterr().out.splitlines()[0] == (
@@ -61,10 +60,9 @@ def test_cli_stops_cleanly_after_rate_limit_exhaustion(monkeypatch, capsys) -> N
 
     monkeypatch.setattr(collect, "run_collection", rate_limited_run)
 
-    with pytest.raises(SystemExit) as error:
-        collect.main()
+    exit_code = collect.main()
 
-    assert error.value.code == 1
+    assert exit_code == 1
     stderr = capsys.readouterr().err
     assert "Fetched responses remain cached; re-run to continue." in stderr
     assert "Traceback" not in stderr

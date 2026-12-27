@@ -95,6 +95,8 @@ Automated checks run: `uv run pytest` (**28 passed**) and `uv run ruff check .` 
 
 These live commands were not run here. Without an API key, the client waits five seconds between requests. If Semantic Scholar keeps returning 429 responses, the collector honors `Retry-After`; otherwise it uses exponential waits capped at 60 seconds. After five retries it exits cleanly, leaves successful responses in the cache, and says to re-run to continue.
 
+The CLI returns exit code `0` when collection completes and `1` when rate-limit retries are exhausted. A non-zero code lets PowerShell scripts and automation detect that the run did not finish.
+
 ## 10. Common errors and how to debug them
 
 | Symptom | Likely cause | Fix |

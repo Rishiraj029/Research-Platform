@@ -6,8 +6,8 @@ Keep it short: current truth at the top, history at the bottom.
 ## Now
 - **Phase:** 1 (baseline)
 - **Current feature:** F02 paper collector (DONE; live API smoke test remains for the user)
-- **Last working step:** completed the no-key path, pacing, capped retries, clean rate-limit stops, cache-resume tests, and F02 docs; 28 tests and Ruff pass
-- **Exact next step:** run `uv run python -m app.ingest.collect --limit 20 --dry-run` and review its output before running `--limit 20`
+- **Last working step:** made CLI exit codes explicit (`0` on success, `1` after rate-limit exhaustion); all 28 tests and Ruff pass
+- **Exact next step:** wait for the Semantic Scholar API key, then run the F02 dry-run preview
 - **Broken right now:** no live API collection has been run; automated tests use fakes
 
 ## Features
@@ -46,6 +46,7 @@ None yet.
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-27: made CLI exit codes explicit and tested success (`0`) and rate-limit stop (`1`) paths. Full suite: 28 passed; Ruff passes. No API requests made.
 - 2026-12-26: finished no-key behavior, 5-second no-key/1-second keyed pacing with override, capped 429 backoff, cache-resume handling, and F02 docs. Full suite: 28 passed; Ruff passes. No live collection run. Exact next step: user reviews `--limit 20 --dry-run`.
 - 2026-12-26: capped exponential 429 backoff (60 seconds), kept `Retry-After`, and added a clean stop message that directs reruns to cached work. Fake tests verify a 429-then-success and stop/rerun behavior. Full suite: 28 passed; Ruff passes.
 - 2026-12-26: made Semantic Scholar keys optional; no-key runs print the requested notice and pace requests at 5 seconds (1 second with a key), with an environment override. Full suite: 25 passed; Ruff passes.
