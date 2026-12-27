@@ -286,8 +286,51 @@ def test_reference_with_unresolved_paper_id_is_skipped_and_cached(tmp_path) -> N
 
     assert result.paper_ids == []
     assert result.missing_count == 1
+    assert not result.paging_truncated
     assert transport.calls == 1
     assert len(list((tmp_path / "cache").glob("*.json"))) == 1
+
+
+def test_reference_pagination_reports_when_result_cap_stops_a_next_page(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(semantic_scholar, "MAX_LINK_PAGE_SIZE", 2)
+    monkeypatch.setattr(semantic_scholar, "MAX_CITATION_RESULTS", 3)
+    transport = FakeTransport(
+        [
+            HttpResponse(
+                200,
+                {},
+                {
+                    "data": [
+                        {"citedPaper": {"paperId": "reference-1"}},
+                        {"citedPaper": {"paperId": "reference-2"}},
+                    ],
+                    "next": 2,
+                },
+            ),
+            HttpResponse(
+                200,
+                {},
+                {"data": [{"citedPaper": {"paperId": "reference-3"}}], "next": 3},
+            ),
+        ]
+    )
+    client = SemanticScholarClient(
+        api_key="test-key",
+        cache=RawResponseCache(tmp_path / "cache"),
+        transport=transport,
+        sleep=lambda seconds: None,
+    )
+
+    result = client.fetch_references(
+        PaperMetadata(paper_id="paper-1", title="Paper", reference_count=5)
+    )
+
+    assert result.paper_ids == ["reference-1", "reference-2", "reference-3"]
+    assert result.missing_count == 2
+    assert result.paging_truncated
+    assert transport.calls == 2
 
 
 def test_transport_keeps_key_in_header_and_refuses_cross_host_redirects(monkeypatch) -> None:

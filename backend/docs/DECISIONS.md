@@ -72,3 +72,8 @@ Format: decision, other option, reason, when to think again.
 - **Reason:** the collector now requires the API key and uses one synchronous client for every endpoint, pacing every request and retry by at least 1.2 seconds to stay below the provider's cumulative one-request-per-second limit.
 - **Supersedes:** D13.
 - **Again if:** Semantic Scholar changes its authentication or rate-limit rules.
+
+## D15: Separate missing reference records from capped pagination
+- **Other option:** report every `referenceCount` mismatch as a per-paper cut-off warning.
+- **Reason:** complete reference pages can still contain fewer records with Semantic Scholar paper IDs than the paper's reported reference count. Aggregate those gaps, and reserve per-paper cut-off warnings for pagination that is still open at the collector's result cap.
+- **Again if:** Semantic Scholar changes the meaning of `referenceCount` or its pagination response.

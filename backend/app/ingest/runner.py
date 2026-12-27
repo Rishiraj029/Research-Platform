@@ -5,14 +5,21 @@ from typing import TextIO
 
 from app.ingest.arxiv import ArxivPdfDownloader
 from app.ingest.collector import (
+    SEED_ARXIV_IDS,
     PaperSource,
     collect_internal_citations,
     collect_one_hop,
     most_connected_papers,
+    rank_candidates,
     seed_connection_histogram,
     selected_papers_by_year,
 )
-from app.ingest.models import CollectorOptions, InternalCitationResult, SelectionResult
+from app.ingest.models import (
+    CandidateScore,
+    CollectorOptions,
+    InternalCitationResult,
+    SelectionResult,
+)
 
 SelectionFunction = Callable[[PaperSource, int], SelectionResult]
 InternalCitationFunction = Callable[[PaperSource, Sequence], InternalCitationResult]
@@ -54,16 +61,25 @@ def _print_selection_summary(selection: SelectionResult, output: TextIO) -> None
             f"({warning.paper_id}); {warning.missing_count} citations were not fetched.",
             file=output,
         )
-    _print_candidates("Top selected papers", selected[:30], output)
-    _print_candidates("Lowest selected papers", selected[-30:], output)
+    ranked = list(enumerate(rank_candidates(selected), start=1))
+    ranked_non_seeds = [
+        (rank, candidate)
+        for rank, candidate in ranked
+        if candidate.paper.arxiv_id not in SEED_ARXIV_IDS
+    ]
+    _print_candidates("Top selected papers", ranked[:30], output)
+    _print_candidates("Lowest selected papers", ranked_non_seeds[-30:], output)
 
 
-def _print_candidates(title: str, candidates, output: TextIO) -> None:
+def _print_candidates(
+    title: str, ranked_candidates: Sequence[tuple[int, CandidateScore]], output: TextIO
+) -> None:
     print(title + ":", file=output)
-    for candidate in candidates:
+    for rank, candidate in ranked_candidates:
         paper = candidate.paper
         print(
-            f"- {paper.title} | {paper.year} | seed connections: {candidate.seed_connection_count}",
+            f"- Rank {rank} | {paper.title} | {paper.year} | "
+            f"seed connections: {candidate.seed_connection_count}",
             file=output,
         )
 
@@ -79,12 +95,26 @@ def _print_real_run_summary(
     print(f"Papers with internal links: {internal.papers_with_links}", file=output)
     print(f"Papers with no links to others: {papers_with_no_links}", file=output)
     print(f"Failed downloads: {len(failed_downloads)}", file=output)
+    affected_label = "paper" if internal.papers_with_missing_records == 1 else "papers"
+    print(
+        f"References: {internal.references_with_records} of "
+        f"{internal.reported_reference_count} have Semantic Scholar records; "
+        f"{internal.papers_with_missing_records} {affected_label} affected "
+        "(complete reference lists).",
+        file=output,
+    )
     for warning in internal.reference_warnings:
-        print(
-            f"WARNING: reference list cut off for {warning.title} "
-            f"({warning.paper_id}); {warning.missing_count} references were not fetched.",
-            file=output,
-        )
+        if warning.missing_count:
+            message = (
+                f"WARNING: reference list cut off for {warning.title} "
+                f"({warning.paper_id}); {warning.missing_count} references were not fetched."
+            )
+        else:
+            message = (
+                f"WARNING: reference pagination cut off for {warning.title} "
+                f"({warning.paper_id}); more references may be available beyond the result cap."
+            )
+        print(message, file=output)
     print("10 papers with the most internal citation links:", file=output)
     for candidate, link_count in most_connected_papers(selection.selected, internal.pairs):
         print(f"- {candidate.paper.title} | internal links: {link_count}", file=output)

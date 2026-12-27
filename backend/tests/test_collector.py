@@ -19,6 +19,7 @@ def paper(
     year: int | None = 2024,
     arxiv_id: str | None = "2401.00001",
     citation_count: int = 0,
+    reference_count: int = 0,
 ) -> PaperMetadata:
     return PaperMetadata(
         paper_id=paper_id,
@@ -27,6 +28,7 @@ def paper(
         year=year,
         arxiv_id=arxiv_id,
         citation_count=citation_count,
+        reference_count=reference_count,
     )
 
 
@@ -142,8 +144,12 @@ def test_internal_citations_keep_only_selected_papers_and_rank_link_counts() -> 
 def test_internal_citations_report_truncated_reference_lists() -> None:
     class TruncatedSource:
         def fetch_references(self, current_paper: PaperMetadata) -> LinkedPaperIds:
-            del current_paper
-            return LinkedPaperIds(paper_ids=[], missing_count=3)
+            missing_count = 0 if current_paper.paper_id == "a" else 3
+            return LinkedPaperIds(
+                paper_ids=[],
+                missing_count=missing_count,
+                paging_truncated=True,
+            )
 
     selected = [
         CandidateScore(paper=paper("a", title="Paper A"), seed_connection_count=1),
@@ -156,6 +162,35 @@ def test_internal_citations_report_truncated_reference_lists() -> None:
         (warning.paper_id, warning.title, warning.missing_count)
         for warning in result.reference_warnings
     ] == [
-        ("a", "Paper A", 3),
+        ("a", "Paper A", 0),
         ("b", "Paper B", 3),
     ]
+    assert result.reported_reference_count == 0
+    assert result.references_with_records == 0
+    assert result.papers_with_missing_records == 0
+
+
+def test_internal_citations_aggregate_unresolved_ids_without_cutoff_warnings() -> None:
+    class CompleteSource:
+        def fetch_references(self, current_paper: PaperMetadata) -> LinkedPaperIds:
+            if current_paper.paper_id == "a":
+                return LinkedPaperIds(paper_ids=["b"], missing_count=2)
+            return LinkedPaperIds(paper_ids=[], missing_count=2)
+
+    selected = [
+        CandidateScore(
+            paper=paper("a", title="Paper A", reference_count=3),
+            seed_connection_count=1,
+        ),
+        CandidateScore(
+            paper=paper("b", title="Paper B", reference_count=2),
+            seed_connection_count=1,
+        ),
+    ]
+
+    result = collect_internal_citations(CompleteSource(), selected)
+
+    assert result.reported_reference_count == 5
+    assert result.references_with_records == 1
+    assert result.papers_with_missing_records == 2
+    assert result.reference_warnings == []

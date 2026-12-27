@@ -136,14 +136,23 @@ def rank_eligible_papers(
     ]
     ranked_candidates = sorted(
         scored_candidates,
-        key=lambda candidate: (
-            -candidate.seed_connection_count,
-            -candidate.paper.citation_count,
-            candidate.paper.title.casefold(),
-            candidate.paper.paper_id,
-        ),
+        key=_candidate_rank_key,
     )
     return reserved_scores + ranked_candidates[: limit - len(reserved_scores)]
+
+
+def rank_candidates(candidates: Iterable[CandidateScore]) -> list[CandidateScore]:
+    """Sort selected papers using the same order as eligible candidates."""
+    return sorted(candidates, key=_candidate_rank_key)
+
+
+def _candidate_rank_key(candidate: CandidateScore) -> tuple[int, int, str, str]:
+    return (
+        -candidate.seed_connection_count,
+        -candidate.paper.citation_count,
+        candidate.paper.title.casefold(),
+        candidate.paper.paper_id,
+    )
 
 
 def is_eligible(paper: PaperMetadata) -> bool:
@@ -168,9 +177,12 @@ def collect_internal_citations(
     selected_ids = {candidate.paper.paper_id for candidate in selected}
     pairs: set[tuple[str, str]] = set()
     warnings: list[CitationWarning] = []
+    reported_reference_count = 0
+    references_with_records = 0
+    papers_with_missing_records = 0
     for candidate in selected:
         references = source.fetch_references(candidate.paper)
-        if references.missing_count:
+        if references.paging_truncated:
             warnings.append(
                 CitationWarning(
                     paper_id=candidate.paper.paper_id,
@@ -178,6 +190,11 @@ def collect_internal_citations(
                     missing_count=references.missing_count,
                 )
             )
+        elif not references.paging_truncated:
+            reported_reference_count += candidate.paper.reference_count
+            references_with_records += len(references.paper_ids)
+            if references.missing_count:
+                papers_with_missing_records += 1
         for cited_paper_id in references.paper_ids:
             if cited_paper_id in selected_ids:
                 pairs.add((candidate.paper.paper_id, cited_paper_id))
@@ -194,6 +211,9 @@ def collect_internal_citations(
     return InternalCitationResult(
         pairs=citation_pairs,
         papers_with_links=len(linked_paper_ids),
+        reported_reference_count=reported_reference_count,
+        references_with_records=references_with_records,
+        papers_with_missing_records=papers_with_missing_records,
         reference_warnings=warnings,
     )
 

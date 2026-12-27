@@ -112,6 +112,7 @@ class SemanticScholarClient:
     ) -> LinkedPaperIds:
         paper_ids: list[str] = []
         offset = 0
+        paging_truncated = False
 
         while offset < result_cap:
             limit = min(MAX_LINK_PAGE_SIZE, result_cap - offset)
@@ -135,11 +136,14 @@ class SemanticScholarClient:
             if next_offset is None:
                 break
             offset = int(next_offset)
+            if offset >= result_cap:
+                paging_truncated = True
 
         unique_ids = list(dict.fromkeys(paper_ids))
         return LinkedPaperIds(
             paper_ids=unique_ids,
             missing_count=max(0, expected_count - len(unique_ids)),
+            paging_truncated=paging_truncated,
         )
 
     def _request_json(

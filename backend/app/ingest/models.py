@@ -18,6 +18,7 @@ class PaperMetadata(BaseModel):
 class LinkedPaperIds(BaseModel):
     paper_ids: list[str]
     missing_count: int = Field(ge=0, default=0)
+    paging_truncated: bool = False
 
 
 class CitationPair(BaseModel):
@@ -33,7 +34,7 @@ class CandidateScore(BaseModel):
 class CitationWarning(BaseModel):
     paper_id: str
     title: str
-    missing_count: int = Field(gt=0)
+    missing_count: int = Field(ge=0)
 
 
 class SelectionResult(BaseModel):
@@ -44,6 +45,9 @@ class SelectionResult(BaseModel):
 class InternalCitationResult(BaseModel):
     pairs: list[CitationPair]
     papers_with_links: int = Field(ge=0)
+    reported_reference_count: int = Field(ge=0, default=0)
+    references_with_records: int = Field(ge=0, default=0)
+    papers_with_missing_records: int = Field(ge=0, default=0)
     reference_warnings: list[CitationWarning] = Field(default_factory=list)
 
 
