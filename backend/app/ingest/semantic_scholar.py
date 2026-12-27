@@ -259,17 +259,17 @@ def _is_link_page_response(payload: Any, nested_paper_key: str) -> bool:
         not isinstance(next_offset, int) or isinstance(next_offset, bool)
     ):
         return False
-    return all(
-        isinstance(entry, dict)
-        and (
-            entry.get(nested_paper_key) is None
-            or (
-                isinstance(entry.get(nested_paper_key), dict)
-                and isinstance(entry[nested_paper_key].get("paperId"), str)
-            )
-        )
-        for entry in payload["data"]
-    )
+    for entry in payload["data"]:
+        if not isinstance(entry, dict):
+            return False
+        linked_paper = entry.get(nested_paper_key)
+        if linked_paper is None:
+            continue
+        if not isinstance(linked_paper, dict) or "paperId" not in linked_paper:
+            return False
+        if linked_paper["paperId"] is not None and not isinstance(linked_paper["paperId"], str):
+            return False
+    return True
 
 
 def _retry_delay(headers: dict[str, str], attempt: int) -> float:

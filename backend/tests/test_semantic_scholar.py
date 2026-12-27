@@ -269,6 +269,27 @@ def test_error_or_incomplete_link_response_is_not_cached(tmp_path, response) -> 
     assert list((tmp_path / "cache").glob("*.json")) == []
 
 
+def test_reference_with_unresolved_paper_id_is_skipped_and_cached(tmp_path) -> None:
+    transport = FakeTransport(
+        [HttpResponse(200, {}, {"data": [{"citedPaper": {"paperId": None}}], "next": None})]
+    )
+    client = SemanticScholarClient(
+        api_key="test-key",
+        cache=RawResponseCache(tmp_path / "cache"),
+        transport=transport,
+        sleep=lambda seconds: None,
+    )
+
+    result = client.fetch_references(
+        PaperMetadata(paper_id="paper-1", title="Paper", reference_count=1)
+    )
+
+    assert result.paper_ids == []
+    assert result.missing_count == 1
+    assert transport.calls == 1
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 1
+
+
 def test_transport_keeps_key_in_header_and_refuses_cross_host_redirects(monkeypatch) -> None:
     captured: dict[str, object] = {}
 

@@ -5,10 +5,10 @@ Keep it short: current truth at the top, history at the bottom.
 
 ## Now
 - **Phase:** 1 (baseline)
-- **Current feature:** F02 paper collector (implementation complete; keyed live verification pending)
-- **Last working step:** completed required-key, shared 1.2-second pacing, safe response/cache/file handling, and attribution docs; 36 tests pass and Ruff checks pass
-- **Exact next step:** review the F02 instructions, then run `uv run python -m app.ingest.collect --limit 20 --dry-run` from `backend` with the configured key if ready to verify live access
-- **Broken right now:** live API behavior has not been verified; no live API request was made during this work
+- **Current feature:** F02 paper collector (cached-reference validation fix complete; keyed dry-run pending)
+- **Last working step:** allowed unresolved reference rows with `paperId: null` while continuing to reject malformed pages; 37 tests pass and Ruff checks pass
+- **Exact next step:** rerun `uv run python -m app.ingest.collect --limit 20 --dry-run` from `backend` with the configured key to continue the preview
+- **Broken right now:** the user's prior dry-run stopped at a cached reference page; the corrected validator was checked against that cache entry, but the full dry-run was not rerun here
 
 ## Features
 Status: TODO, DOING, DONE
@@ -36,7 +36,7 @@ Status: TODO, DOING, DONE
 No runs yet. Add one line per evaluation run: date, run file, system, main numbers.
 
 ## Known issues
-- No keyed live F02 dry-run has completed. Automated tests use fakes and intentionally make no external API requests.
+- No complete keyed F02 dry-run has completed. Automated tests use fakes and intentionally make no external API requests.
 
 ## Ideas (not now)
 - Go ingestion workers
@@ -46,6 +46,7 @@ No runs yet. Add one line per evaluation run: date, run file, system, main numbe
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-27: fixed the cached reference-page failure for entries whose `citedPaper.paperId` is null. The offending cached page had 42 rows (41 string IDs and one null ID); the collector already skips unresolved IDs. The page now passes validation. Full suite: 37 passed (one existing Starlette deprecation warning); Ruff lint and format checks pass. No API calls made by the agent and no cache/data files changed.
 - 2026-12-27: completed F02 key enforcement, 1.2-second shared pacing, response validation, redirect refusal, atomic cache/corpus writes, CLI simplification, and Semantic Scholar/arXiv attribution. Full suite: 36 passed (one existing Starlette deprecation warning); Ruff lint and format checks pass. No live API requests or cache/data deletions. Next: user reviews the guide and chooses whether to run the keyed dry-run.
 - 2026-12-27: required the Semantic Scholar API key, enforced 1.2-second request spacing across endpoints/retries, rejected incomplete responses before caching, blocked redirects, and made cache/data writes atomic. Focused tests: 20 passed; Ruff passed. No live API requests or data deletions. Next: update attribution/docs and run the full suite.
 - 2026-12-27: checked F02 guide against current implementation and developer's live-run output. Clarified that the live preview is still pending, anonymous calls have been rate-limited, and the top-30 list starts with reserved seeds. No code changes.
