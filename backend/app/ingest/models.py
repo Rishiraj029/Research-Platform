@@ -50,7 +50,6 @@ class InternalCitationResult(BaseModel):
 class CollectorOptions(BaseModel):
     limit: int = Field(default=500, ge=18)
     dry_run: bool = False
-    clear_cache: bool = False
 
 
 class PdfDownloadResult(BaseModel):

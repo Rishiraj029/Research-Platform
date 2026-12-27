@@ -1,7 +1,10 @@
 import json
+from pathlib import Path
+
+import pytest
 
 from app.ingest.models import CandidateScore, CitationPair, PaperMetadata
-from app.ingest.storage import write_collection
+from app.ingest.storage import _write_jsonl, write_collection
 
 
 def test_write_collection_replaces_previous_results_without_duplicates(tmp_path) -> None:
@@ -28,3 +31,21 @@ def test_write_collection_replaces_previous_results_without_duplicates(tmp_path)
     assert [json.loads(line) for line in links] == [
         {"cited_paper_id": "paper-2", "citing_paper_id": "paper-1"}
     ]
+
+
+def test_failed_jsonl_replace_keeps_previous_file_and_cleans_temporary_file(
+    tmp_path, monkeypatch
+) -> None:
+    path = tmp_path / "papers.jsonl"
+    path.write_text('{"existing": true}\n', encoding="utf-8")
+
+    def fail_replace(self, target):
+        raise OSError("replacement failed")
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="replacement failed"):
+        _write_jsonl(path, [{"paper_id": "new"}])
+
+    assert path.read_text(encoding="utf-8") == '{"existing": true}\n'
+    assert list(tmp_path.glob("*.tmp")) == []

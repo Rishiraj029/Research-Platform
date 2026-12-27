@@ -8,20 +8,23 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.error import HTTPError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from app.ingest.cache import RawResponseCache
 from app.ingest.models import LinkedPaperIds, PaperMetadata
 
 BASE_URL = "https://api.semanticscholar.org/graph/v1"
+API_HOST = "api.semanticscholar.org"
 MAX_BATCH_IDS = 500
 MAX_LINK_PAGE_SIZE = 1_000
 MAX_CITATION_RESULTS = 9_999
 MAX_RETRY_DELAY_SECONDS = 60.0
+MAX_RETRIES = 5
+# The provider's cumulative limit is 1 request per second; this leaves pacing headroom.
+REQUEST_INTERVAL_SECONDS = 1.2
 PAPER_FIELDS = (
-    "paperId,title,abstract,year,publicationDate,authors,venue,externalIds,"
-    "citationCount,referenceCount,openAccessPdf"
+    "paperId,title,abstract,year,externalIds,citationCount,referenceCount"
 )
 
 
@@ -49,24 +52,20 @@ class SemanticScholarClient:
     def __init__(
         self,
         *,
-        api_key: str | None,
+        api_key: str,
         cache: RawResponseCache,
         transport: Transport | None = None,
         sleep: Callable[[float], None] = time.sleep,
         monotonic: Callable[[], float] = time.monotonic,
-        request_delay_seconds: float | None = None,
-        max_retries: int = 5,
+        max_retries: int = MAX_RETRIES,
     ) -> None:
+        if not api_key:
+            raise ValueError("A Semantic Scholar API key is required.")
         self._api_key = api_key
         self._cache = cache
         self._transport = transport or _urlopen_transport
         self._sleep = sleep
         self._monotonic = monotonic
-        self._request_delay_seconds = (
-            request_delay_seconds
-            if request_delay_seconds is not None
-            else (1.0 if api_key else 5.0)
-        )
         self._max_retries = max_retries
         self._last_request_at: float | None = None
 
@@ -79,6 +78,7 @@ class SemanticScholarClient:
                 path="/paper/batch",
                 params={"fields": PAPER_FIELDS},
                 body={"ids": batch_ids},
+                validate=lambda payload: _is_paper_batch_response(payload, len(batch_ids)),
             )
             if not isinstance(payload, list):
                 raise SemanticScholarError("Paper batch response was not a list.")
@@ -121,15 +121,14 @@ class SemanticScholarClient:
                 method="GET",
                 path=f"/paper/{paper_id}/{relation}",
                 params={"fields": "paperId", "offset": str(offset), "limit": str(limit)},
+                validate=lambda page: _is_link_page_response(page, nested_paper_key),
             )
             if not isinstance(payload, dict):
                 raise SemanticScholarError(f"{relation.title()} response was not an object.")
 
             entries = payload.get("data", [])
-            if not isinstance(entries, list):
-                raise SemanticScholarError(f"{relation.title()} response data was not a list.")
             for entry in entries:
-                linked_paper = entry.get(nested_paper_key, {})
+                linked_paper = entry.get(nested_paper_key) or {}
                 linked_id = linked_paper.get("paperId")
                 if linked_id:
                     paper_ids.append(linked_id)
@@ -152,6 +151,7 @@ class SemanticScholarClient:
         path: str,
         params: dict[str, str],
         body: dict[str, Any] | None = None,
+        validate: Callable[[Any], bool],
     ) -> dict[str, Any] | list[Any]:
         query = urlencode(sorted(params.items()))
         request = f"{method} {path}?{query}"
@@ -159,6 +159,8 @@ class SemanticScholarClient:
             request = f"{request} {json.dumps(body, sort_keys=True, separators=(',', ':'))}"
         cached = self._cache.get(request)
         if cached is not None:
+            if not validate(cached):
+                raise SemanticScholarError(f"Cached response for {path} is incomplete.")
             return cached
 
         url = f"{BASE_URL}{path}?{query}"
@@ -166,19 +168,22 @@ class SemanticScholarClient:
         headers = {"Accept": "application/json"}
         if body is not None:
             headers["Content-Type"] = "application/json"
-        if self._api_key:
-            headers["x-api-key"] = self._api_key
+        headers["x-api-key"] = self._api_key
 
         for attempt in range(self._max_retries + 1):
             self._wait_for_rate_limit()
             response = self._transport(method, url, headers, request_body)
-            if response.status_code != 429:
-                if response.status_code >= 400:
+            if response.status_code == 200:
+                if not validate(response.payload):
                     raise SemanticScholarError(
-                        f"Semantic Scholar returned HTTP {response.status_code} for {path}."
+                        f"Semantic Scholar returned an incomplete response for {path}."
                     )
                 self._cache.put(request, response.payload)
                 return response.payload
+            if response.status_code != 429:
+                raise SemanticScholarError(
+                    f"Semantic Scholar returned HTTP {response.status_code} for {path}."
+                )
 
             if attempt == self._max_retries:
                 break
@@ -191,7 +196,7 @@ class SemanticScholarClient:
     def _wait_for_rate_limit(self) -> None:
         now = self._monotonic()
         if self._last_request_at is not None:
-            wait_seconds = self._request_delay_seconds - (now - self._last_request_at)
+            wait_seconds = REQUEST_INTERVAL_SECONDS - (now - self._last_request_at)
             if wait_seconds > 0:
                 self._sleep(wait_seconds)
         self._last_request_at = self._monotonic()
@@ -207,6 +212,68 @@ def _paper_from_api(item: dict[str, Any]) -> PaperMetadata:
         arxiv_id=external_ids.get("ArXiv"),
         citation_count=item.get("citationCount") or 0,
         reference_count=item.get("referenceCount") or 0,
+    )
+
+
+def _is_paper_batch_response(payload: Any, expected_count: int) -> bool:
+    return (
+        isinstance(payload, list)
+        and len(payload) == expected_count
+        and all(
+            item is None
+            or (
+                isinstance(item, dict)
+                and isinstance(item.get("paperId"), str)
+                and (item.get("title") is None or isinstance(item.get("title"), str))
+                and (item.get("abstract") is None or isinstance(item.get("abstract"), str))
+                and (
+                    item.get("year") is None
+                    or (
+                        isinstance(item.get("year"), int)
+                        and not isinstance(item.get("year"), bool)
+                    )
+                )
+                and (
+                    item.get("externalIds") is None or isinstance(item.get("externalIds"), dict)
+                )
+                and (
+                    item.get("citationCount") is None
+                    or (
+                        isinstance(item.get("citationCount"), int)
+                        and not isinstance(item.get("citationCount"), bool)
+                    )
+                )
+                and (
+                    item.get("referenceCount") is None
+                    or (
+                        isinstance(item.get("referenceCount"), int)
+                        and not isinstance(item.get("referenceCount"), bool)
+                    )
+                )
+            )
+            for item in payload
+        )
+    )
+
+
+def _is_link_page_response(payload: Any, nested_paper_key: str) -> bool:
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+        return False
+    next_offset = payload.get("next")
+    if next_offset is not None and (
+        not isinstance(next_offset, int) or isinstance(next_offset, bool)
+    ):
+        return False
+    return all(
+        isinstance(entry, dict)
+        and (
+            entry.get(nested_paper_key) is None
+            or (
+                isinstance(entry.get(nested_paper_key), dict)
+                and isinstance(entry[nested_paper_key].get("paperId"), str)
+            )
+        )
+        for entry in payload["data"]
     )
 
 
@@ -233,23 +300,38 @@ def _retry_delay(headers: dict[str, str], attempt: int) -> float:
 def _urlopen_transport(
     method: str, url: str, headers: dict[str, str], body: bytes | None
 ) -> HttpResponse:
-    request = Request(url, data=body, headers=headers, method=method)
+    parsed_url = urlsplit(url)
+    if (
+        parsed_url.scheme != "https"
+        or parsed_url.hostname != API_HOST
+        or parsed_url.port not in (None, 443)
+        or parsed_url.username is not None
+        or parsed_url.password is not None
+    ):
+        raise SemanticScholarError(
+            "Refusing to send a request outside the Semantic Scholar API host."
+        )
+
+    api_key = headers.get("x-api-key")
+    request_headers = {key: value for key, value in headers.items() if key.lower() != "x-api-key"}
+    request = Request(url, data=body, headers=request_headers, method=method)
+    if api_key is not None:
+        request.headers["x-api-key"] = api_key
     try:
-        with urlopen(request, timeout=30) as response:  # noqa: S310 - URL is a fixed API base URL.
+        with build_opener(_NoRedirectHandler).open(request, timeout=30) as response:
             return HttpResponse(
                 status_code=response.status,
                 headers=dict(response.headers.items()),
                 payload=json.loads(response.read().decode("utf-8")),
             )
     except HTTPError as error:
-        payload: dict[str, Any] | list[Any] = {}
-        if error.fp is not None:
-            try:
-                payload = json.loads(error.read().decode("utf-8"))
-            except json.JSONDecodeError:
-                pass
         return HttpResponse(
             status_code=error.code,
             headers=dict(error.headers.items()),
-            payload=payload,
+            payload={},
         )
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None

@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 
@@ -23,19 +24,28 @@ class RawResponseCache:
     def put(self, request: str, response: dict[str, Any] | list[Any]) -> None:
         self._directory.mkdir(parents=True, exist_ok=True)
         path = self._path_for(request)
-        path.write_text(
-            json.dumps({"request": request, "response": response}, indent=2, sort_keys=True),
-            encoding="utf-8",
-        )
-
-    def clear(self) -> int:
-        if not self._directory.exists():
-            return 0
-
-        paths = list(self._directory.glob("*.json"))
-        for path in paths:
-            path.unlink()
-        return len(paths)
+        temporary_path: Path | None = None
+        try:
+            with NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self._directory,
+                prefix=f".{path.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as temporary_file:
+                temporary_path = Path(temporary_file.name)
+                json.dump(
+                    {"request": request, "response": response},
+                    temporary_file,
+                    indent=2,
+                    sort_keys=True,
+                )
+                temporary_file.write("\n")
+            temporary_path.replace(path)
+        finally:
+            if temporary_path is not None and temporary_path.exists():
+                temporary_path.unlink()
 
     def _path_for(self, request: str) -> Path:
         digest = hashlib.sha256(request.encode("utf-8")).hexdigest()

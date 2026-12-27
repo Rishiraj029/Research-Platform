@@ -26,27 +26,24 @@ def main() -> int:
     parser.add_argument(
         "--dry-run", action="store_true", help="Fetch and rank, but write only API cache."
     )
-    parser.add_argument(
-        "--clear-cache",
-        action="store_true",
-        help="Delete cached raw API responses before collecting.",
-    )
     arguments = parser.parse_args()
     options = CollectorOptions(
-        limit=arguments.limit, dry_run=arguments.dry_run, clear_cache=arguments.clear_cache
+        limit=arguments.limit, dry_run=arguments.dry_run
     )
     settings = Settings()
     if not settings.semantic_scholar_api_key:
-        print("Running without API key: slower and may hit rate limits.")
+        print(
+            "Semantic Scholar API key is required. Set SEMANTIC_SCHOLAR_API_KEY in the "
+            "repository-root .env file; see .env.example.",
+            file=sys.stderr,
+        )
+        return 1
 
     cache = RawResponseCache(DATA_DIRECTORY / "cache")
-    if options.clear_cache:
-        print(f"Cleared {cache.clear()} cached API responses.")
 
     source = SemanticScholarClient(
         api_key=settings.semantic_scholar_api_key,
         cache=cache,
-        request_delay_seconds=settings.semantic_scholar_request_delay_seconds,
     )
     downloader = ArxivPdfDownloader(pdf_directory=DATA_DIRECTORY / "pdfs")
     try:

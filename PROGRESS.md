@@ -5,10 +5,10 @@ Keep it short: current truth at the top, history at the bottom.
 
 ## Now
 - **Phase:** 1 (baseline)
-- **Current feature:** F02 paper collector (implementation complete; live API verification pending)
-- **Last working step:** made CLI exit codes explicit (`0` on success, `1` after rate-limit exhaustion); all 28 tests and Ruff pass
-- **Exact next step:** after the Semantic Scholar API key arrives, run F02 dry-run from `backend` and review the selection summary
-- **Broken right now:** no live dry-run has completed; unauthenticated attempts were stopped by repeated HTTP 429 responses
+- **Current feature:** F02 paper collector (required-key and safe-request updates in progress)
+- **Last working step:** required the API key, applied shared 1.2-second request spacing, rejected incomplete responses before caching, blocked redirects, and made cache/data file writes atomic; 20 focused tests and Ruff pass
+- **Exact next step:** update F02/README attribution and operational documentation, then run the full test suite and Ruff
+- **Broken right now:** live API behavior has not been verified; no live API request was made during this work
 
 ## Features
 Status: TODO, DOING, DONE
@@ -36,7 +36,7 @@ Status: TODO, DOING, DONE
 No runs yet. Add one line per evaluation run: date, run file, system, main numbers.
 
 ## Known issues
-- No live F02 dry-run has completed; anonymous Semantic Scholar requests were rate-limited.
+- No live F02 dry-run has completed. A live request must use the configured Semantic Scholar API key and is intentionally outside automated validation.
 
 ## Ideas (not now)
 - Go ingestion workers
@@ -46,6 +46,7 @@ No runs yet. Add one line per evaluation run: date, run file, system, main numbe
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-27: required the Semantic Scholar API key, enforced 1.2-second request spacing across endpoints/retries, rejected incomplete responses before caching, blocked redirects, and made cache/data writes atomic. Focused tests: 20 passed; Ruff passed. No live API requests or data deletions. Next: update attribution/docs and run the full suite.
 - 2026-12-27: checked F02 guide against current implementation and developer's live-run output. Clarified that the live preview is still pending, anonymous calls have been rate-limited, and the top-30 list starts with reserved seeds. No code changes.
 - 2026-12-27: made CLI exit codes explicit and tested success (`0`) and rate-limit stop (`1`) paths. Full suite: 28 passed; Ruff passes. No API requests made.
 - 2026-12-26: finished no-key behavior, 5-second no-key/1-second keyed pacing with override, capped 429 backoff, cache-resume handling, and F02 docs. Full suite: 28 passed; Ruff passes. No live collection run. Exact next step: user reviews `--limit 20 --dry-run`.

@@ -1,3 +1,5 @@
+import pytest
+
 from app.ingest.cache import RawResponseCache
 
 
@@ -14,10 +16,12 @@ def test_raw_response_cache_returns_response_without_repeating_request(tmp_path)
     assert len(list((tmp_path / "cache").glob("*.json"))) == 1
 
 
-def test_raw_response_cache_clear_removes_only_cached_responses(tmp_path) -> None:
+def test_failed_cache_write_keeps_previous_response_and_removes_temporary_file(tmp_path) -> None:
     cache = RawResponseCache(tmp_path / "cache")
-    cache.put("first", {"data": []})
-    cache.put("second", {"data": []})
+    cache.put("first", {"data": ["original"]})
 
-    assert cache.clear() == 2
-    assert cache.get("first") is None
+    with pytest.raises(TypeError):
+        cache.put("first", {"unsupported": object()})
+
+    assert cache.get("first") == {"data": ["original"]}
+    assert list((tmp_path / "cache").glob("*.tmp")) == []
