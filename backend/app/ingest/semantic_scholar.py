@@ -23,9 +23,7 @@ MAX_RETRY_DELAY_SECONDS = 60.0
 MAX_RETRIES = 5
 # The provider's cumulative limit is 1 request per second; this leaves pacing headroom.
 REQUEST_INTERVAL_SECONDS = 1.2
-PAPER_FIELDS = (
-    "paperId,title,abstract,year,externalIds,citationCount,referenceCount"
-)
+PAPER_FIELDS = "paperId,title,abstract,year,externalIds,citationCount,referenceCount"
 
 
 @dataclass(frozen=True)
@@ -229,13 +227,10 @@ def _is_paper_batch_response(payload: Any, expected_count: int) -> bool:
                 and (
                     item.get("year") is None
                     or (
-                        isinstance(item.get("year"), int)
-                        and not isinstance(item.get("year"), bool)
+                        isinstance(item.get("year"), int) and not isinstance(item.get("year"), bool)
                     )
                 )
-                and (
-                    item.get("externalIds") is None or isinstance(item.get("externalIds"), dict)
-                )
+                and (item.get("externalIds") is None or isinstance(item.get("externalIds"), dict))
                 and (
                     item.get("citationCount") is None
                     or (

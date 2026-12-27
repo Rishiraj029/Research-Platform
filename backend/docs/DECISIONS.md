@@ -66,3 +66,9 @@ Format: decision, other option, reason, when to think again.
 - **Other option:** make an API key mandatory for every collector run.
 - **Reason:** most Graph API endpoints support public access; five-second pacing is more cautious without a key, while an optional key enables the authenticated one-second pace.
 - **Again if:** the collector's endpoints begin requiring authentication or anonymous requests are consistently throttled.
+
+## D14: Require authenticated, shared Semantic Scholar request pacing
+- **Other option:** keep anonymous access and choose a request delay from settings.
+- **Reason:** the collector now requires the API key and uses one synchronous client for every endpoint, pacing every request and retry by at least 1.2 seconds to stay below the provider's cumulative one-request-per-second limit.
+- **Supersedes:** D13.
+- **Again if:** Semantic Scholar changes its authentication or rate-limit rules.

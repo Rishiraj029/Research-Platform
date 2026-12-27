@@ -2,6 +2,13 @@
 
 PaperGraph compares vector RAG and graph-aware RAG on scientific paper questions.
 
+## Data sources and attribution
+
+F02 uses arXiv for papers and PDFs, and the Semantic Scholar Academic Graph API for paper
+metadata and citation links. Credit both data sources in published work. The final report
+must cite Kinney et al., ["The Semantic Scholar Open Data Platform"](https://arxiv.org/abs/2301.10140)
+(2023).
+
 ## Start the project
 
 Requirements:

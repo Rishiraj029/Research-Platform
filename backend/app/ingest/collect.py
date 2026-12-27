@@ -27,9 +27,7 @@ def main() -> int:
         "--dry-run", action="store_true", help="Fetch and rank, but write only API cache."
     )
     arguments = parser.parse_args()
-    options = CollectorOptions(
-        limit=arguments.limit, dry_run=arguments.dry_run
-    )
+    options = CollectorOptions(limit=arguments.limit, dry_run=arguments.dry_run)
     settings = Settings()
     if not settings.semantic_scholar_api_key:
         print(

@@ -33,7 +33,11 @@ PaperGraph needs a small, connected set of scientific papers for later parsing, 
 
 The default limit is 500 papers total, including the 18 seeds; the minimum is 18. Candidates are ranked by distinct connected seeds, then Semantic Scholar citation count, then case-insensitive title and paper ID. Topic matching uses the stem `retriev`, approved phrases such as `GraphRAG`, `graph RAG`, `vector search`, `semantic search`, and `grounded generation`, plus case-sensitive `RAG` as a whole word. All fixed seeds are reserved before candidate ranking.
 
-Semantic Scholar responses are cached under `backend/data/cache/`. A normal run writes `papers.jsonl`, `citation_pairs.jsonl`, and PDFs under `backend/data/`. These paths are ignored by Git. A dry run still makes API requests and may write cache entries, but does not write corpus files or download PDFs. The API key is optional: without one, the CLI prints `Running without API key: slower and may hit rate limits.` and waits five seconds between uncached requests by default; with a key, it waits one second. `SEMANTIC_SCHOLAR_REQUEST_DELAY_SECONDS` can override either delay. Public access can still be throttled, so no-key mode does not guarantee a successful live run.
+Semantic Scholar responses are cached under `backend/data/cache/`. Only HTTP 200 responses with a complete, endpoint-appropriate JSON shape are cached. Error responses and invalid or incomplete payloads are not cached. The cache key describes the method, path, query, and request body; it does not include the API key. Cache entries and corpus files are written to a temporary file and then replaced, so a failed write does not leave a half-written final file.
+
+A normal run writes `papers.jsonl`, `citation_pairs.jsonl`, and PDFs under `backend/data/`. Re-running replaces the JSONL files instead of appending duplicates, and skips PDFs already present. A dry run still makes API requests and may write cache entries, but does not write corpus files or download PDFs.
+
+The API key is required. The CLI loads `SEMANTIC_SCHOLAR_API_KEY` from the repository-root `.env`; if it is missing, it stops with exit code `1` before creating clients. The key is sent in the `x-api-key` header only to `api.semanticscholar.org`; redirects are refused so the header cannot be forwarded to another host. Batch, reference, citation, and retry requests are sequential and share at least 1.2 seconds between requests. On HTTP 429, the client honors `Retry-After`; otherwise, it uses exponential backoff capped at 60 seconds. Five retries are allowed before the CLI stops with exit code `1`.
 
 The CLI keeps all 18 seeds first in the selection list, followed by ranked candidates. Therefore, the dry-run heading `Top selected papers` means the first 30 in selection order, not the 30 highest-ranked papers overall: the list starts with the seeds. `Lowest selected papers` means the last 30 in selection order. If 30 or fewer papers are selected, those two lists are identical.
 
@@ -49,7 +53,7 @@ The CLI keeps all 18 seeds first in the selection list, followed by ranked candi
 | [`../../app/ingest/runner.py`](../../app/ingest/runner.py) | Coordinate dry and real runs and print summaries. |
 | [`../../app/ingest/storage.py`](../../app/ingest/storage.py) | Replace generated JSONL metadata and citation files. |
 | [`../../app/ingest/models.py`](../../app/ingest/models.py) | Validate paper, link, result, and option data. |
-| [`../../app/config.py`](../../app/config.py) | Read the optional API key and request-delay override from settings. |
+| [`../../app/config.py`](../../app/config.py) | Read the Semantic Scholar API key from the repository-root environment file. |
 
 ## 6. Important functions and classes
 
@@ -58,7 +62,7 @@ The CLI keeps all 18 seeds first in the selection list, followed by ranked candi
 | `collect_one_hop` | API source and total limit | `SelectionResult` | Fetches seeds and their one-hop neighbours, then reserves the seeds. |
 | `rank_eligible_papers` | papers, seed connections, limit, reserved IDs | ranked `CandidateScore` list | Keeps reserved papers first and fills remaining slots with eligible candidates. |
 | `collect_internal_citations` | source and selected papers | `InternalCitationResult` | Fetches references, keeps only selected-to-selected links, and tracks truncated lists. |
-| `SemanticScholarClient` | key, cache, optional transport | paper/link data | Paces requests, retries rate limits, and reuses cached responses. |
+| `SemanticScholarClient` | required key, cache, optional test transport | paper/link data | Shares request pacing across endpoints and retries, validates responses, and reuses cached successes. |
 | `ArxivPdfDownloader` | PDF directory and optional transport | download result | Skips existing PDFs and reports download failures. |
 | `run_collection` | clients, options, output stream | printed summary | Avoids corpus writes and downloads in dry-run mode. |
 
@@ -73,17 +77,21 @@ The CLI keeps all 18 seeds first in the selection list, followed by ranked candi
 
 F02 is an offline ingestion step. F03 will parse the PDFs; later features will use the paper metadata and citation links for retrieval and graph construction. The collector writes only under `backend/data/`, which is excluded from Git.
 
-## 9. Run and test it yourself
+## 9. Data sources and attribution
 
-The help command was run without network access. Automated tests use fakes. The live API was not run by the implementation agent. The developer later attempted no-key dry runs, but they stopped after repeated HTTP 429 responses on seed citation and `/paper/batch` requests; no complete preview or corpus collection has been confirmed.
+F02 downloads papers and PDFs from arXiv and uses Semantic Scholar for paper metadata and citation links. Credit both sources in published work. The final report must cite Kinney et al. (2023), ["The Semantic Scholar Open Data Platform"](https://arxiv.org/abs/2301.10140).
+
+## 10. Run and test it yourself
+
+The help command was run without network access. Automated tests use fakes. No live API request was made during this update. Earlier no-key attempts stopped after repeated HTTP 429 responses; those attempts do not verify the current keyed flow.
 
 | # | Command | What it does | Success looks like | If it fails, check |
 |---|---------|--------------|--------------------|--------------------|
-| 1 | `Set-Location .\backend; uv run python -m app.ingest.collect --help` | Shows the CLI flags without starting collection. | Help lists `--limit`, `--dry-run`, and `--clear-cache`. | Run from the repository root and check that `uv` is installed. If already in `backend`, omit `Set-Location`. |
+| 1 | `Set-Location .\backend; uv run python -m app.ingest.collect --help` | Shows the CLI flags without starting collection. | Help lists `--limit` and `--dry-run`. | Run from the repository root and check that `uv` is installed. If already in `backend`, omit `Set-Location`. |
 
 ### Live commands for PowerShell (not run here)
 
-From the repository root in PowerShell; an API key is optional but recommended if anonymous calls are repeatedly rate-limited:
+From the repository root in PowerShell, after setting `SEMANTIC_SCHOLAR_API_KEY` in `.env`:
 
 ```powershell
 Set-Location .\backend
@@ -91,41 +99,41 @@ uv run python -m app.ingest.collect --limit 20 --dry-run
 uv run python -m app.ingest.collect --limit 20
 ```
 
-The dry run makes API requests and writes only cache files. The `--limit 20` run also writes selected metadata and internal links and downloads PDFs for the selected papers. A key is not required; if one is available, put it in the repository-root `.env` or the environment. If already in `backend`, do not run `Set-Location .\backend` again.
+The dry run makes API requests and writes only cache files. The `--limit 20` run also writes selected metadata and internal links and downloads PDFs for the selected papers. Both commands need the API key in the repository-root `.env`. If already in `backend`, do not run `Set-Location .\backend` again.
 
-Automated checks run: `uv run pytest` (**28 passed**) and `uv run ruff check .` (**All checks passed**). Tests cover caching, fake API requests/retries, no-key behavior and pacing, cache resume after rate-limit stops, settings, filtering and ranking, seed reservation, truncated-list warnings, dry-run reports, internal-link summaries, PDF skipping, duplicate-free JSONL replacement, and CLI exit codes (`0` on success, `1` on exhausted rate limits). Pytest also reports an existing Starlette deprecation warning: `httpx` use with `starlette.testclient` is deprecated; the warning recommends `httpx2`.
+Automated tests use fake clients and transports; they do not call Semantic Scholar or arXiv. Tests cover required-key behavior, header placement and redirect refusal, shared pacing across endpoints and retries, retry handling, cache validation, atomic file replacement, filtering and ranking, seed reservation, truncated-list warnings, dry-run reports, internal-link summaries, PDF skipping, and duplicate-free JSONL replacement.
 
-Live collection has not completed. Recent no-key attempts stopped after six total tries on repeated 429 responses; the successful responses from earlier requests remain cached. Without an API key, the client waits five seconds between requests by default (or uses the configured delay). On 429, it honors `Retry-After`; otherwise it uses exponential waits capped at 60 seconds. After five retries it exits with code `1`, leaves successful responses in the cache, and says to re-run to continue. Retry later without `--clear-cache`, or configure an API key when available.
+No live collection was run during this update. Successful earlier responses remain in the cache. A rate-limit stop returns code `1` and leaves previously cached successful responses available for a rerun; a completed collection returns code `0`.
 
-The CLI returns exit code `0` when collection completes and `1` when rate-limit retries are exhausted. A non-zero code lets PowerShell scripts and automation detect that the run did not finish.
+The CLI also returns code `1` immediately if the required API key is missing. A non-zero code lets PowerShell scripts and automation detect that the run did not finish.
 
-## 10. Common errors and how to debug them
+## 11. Common errors and how to debug them
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| The no-key startup warning appears | The collector is using public access and slower pacing. | This is informational; public requests may still be throttled. A key can improve the available rate. |
-| Collector stops after repeated 429 responses | Semantic Scholar is throttling the client. | Successful responses remain cached; wait and re-run without `--clear-cache`. |
-| A seed cannot be resolved | Semantic Scholar did not return its metadata. | Check API availability and the seed ID, then retry without clearing the cache. Clear it only when intentionally refetching responses. |
+| The collector says the API key is required | `SEMANTIC_SCHOLAR_API_KEY` is missing from the repository-root `.env` or process environment. | Copy the placeholder from `.env.example` and set the key; do not put it in source code. |
+| Collector stops after repeated 429 responses | Semantic Scholar is throttling the client. | Successful responses remain cached; wait and rerun so the collector can reuse them. |
+| A seed cannot be resolved | Semantic Scholar did not return its metadata. | Check API availability and the seed ID, then rerun; cached successful responses are reused. |
 | A warning says links were not fetched | The API link-list cap was reached. | Treat the result as incomplete; the collector reports the number missing rather than hiding truncation. |
 
-## 11. Limits and known issues
+## 12. Limits and known issues
 
-- Semantic Scholar requests are paced at five seconds without a key and one second with a key by default; arXiv PDF requests are paced at one per three seconds.
+- All Semantic Scholar endpoints and retries are paced at least 1.2 seconds apart; arXiv PDF requests are paced at one per three seconds.
 - After five retries for a request, rate-limit exhaustion stops the run; `Retry-After` is honored, otherwise exponential backoff is capped at 60 seconds.
 - Link pages contain at most 1,000 records, and the collector caps each link relation at 9,999 records. It warns when the API's reported count exceeds the fetched unique IDs.
 - `--limit` controls the selected corpus size, not how many seed citation pages must be fetched. A small limit still expands all 18 seeds.
-- The live API workflow has not completed: the developer's no-key dry-run attempts were rate-limited. Automated tests use fakes, so they do not prove live API availability.
+- The live API workflow has not been verified with the required key. Automated tests use fakes, so they do not prove live API availability.
 - Dry-run performs real API requests, but writes only to the cache. A non-dry run also writes JSONL files and downloads PDFs.
 - Every fixed seed is retained; the candidate eligibility filter is applied to non-seed candidates.
 
-## 12. Be able to explain without AI
+## 13. Be able to explain without AI
 
 - [ ] Explain why the 18 seeds are reserved before candidate ranking.
 - [ ] Explain how a candidate's seed-connection count is calculated.
 - [ ] Explain what dry-run writes and what it does not write.
 - [ ] Explain why citation pairs are saved only when both papers are selected.
 
-## 13. Interview preparation
+## 14. Interview preparation
 
 **How I would describe it to a recruiter (3-4 sentences):**
 
@@ -153,7 +161,7 @@ I built a repeatable paper-collection script for a research RAG project. It expa
 
 **Concepts to revise:** citation graph, pagination, JSONL, rate limiting, cache.
 
-## 14. New words
+## 15. New words
 
 | Word | Meaning |
 |------|---------|

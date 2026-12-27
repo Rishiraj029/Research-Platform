@@ -21,10 +21,12 @@ class FakeTransport:
         self.responses = responses
         self.calls = 0
         self.headers: list[dict[str, str]] = []
+        self.urls: list[str] = []
 
     def __call__(self, method, url, headers, body) -> HttpResponse:
         del method, body
         assert url.startswith("https://api.semanticscholar.org/")
+        self.urls.append(url)
         self.headers.append(headers)
         response = self.responses[self.calls]
         self.calls += 1
@@ -64,9 +66,10 @@ def test_fetch_papers_uses_cached_raw_response(tmp_path) -> None:
             )
         ]
     )
+    cache = RawResponseCache(tmp_path / "cache")
     client = SemanticScholarClient(
         api_key="test-key",
-        cache=RawResponseCache(tmp_path / "cache"),
+        cache=cache,
         transport=transport,
     )
 
@@ -76,6 +79,11 @@ def test_fetch_papers_uses_cached_raw_response(tmp_path) -> None:
     assert first == second
     assert first[0].arxiv_id == "2401.00001"
     assert transport.calls == 1
+    assert all("test-key" not in url for url in transport.urls)
+    assert all(
+        "test-key" not in path.name and "test-key" not in path.read_text(encoding="utf-8")
+        for path in (tmp_path / "cache").glob("*.json")
+    )
 
 
 def test_client_rejects_missing_key(tmp_path) -> None:
@@ -236,6 +244,27 @@ def test_error_or_incomplete_batch_response_is_not_cached(tmp_path, response) ->
 
     with pytest.raises(SemanticScholarError):
         client.fetch_papers(["ARXIV:2401.00001", "ARXIV:2401.00002"])
+
+    assert list((tmp_path / "cache").glob("*.json")) == []
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        HttpResponse(200, {}, {"error": "unavailable"}),
+        HttpResponse(200, {}, {"data": "incomplete", "next": None}),
+    ],
+)
+def test_error_or_incomplete_link_response_is_not_cached(tmp_path, response) -> None:
+    client = SemanticScholarClient(
+        api_key="test-key",
+        cache=RawResponseCache(tmp_path / "cache"),
+        transport=FakeTransport([response]),
+        sleep=lambda seconds: None,
+    )
+
+    with pytest.raises(SemanticScholarError):
+        client.fetch_references(PaperMetadata(paper_id="paper-1", title="Paper"))
 
     assert list((tmp_path / "cache").glob("*.json")) == []
 
