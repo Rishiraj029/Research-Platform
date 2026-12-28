@@ -52,7 +52,7 @@ Semantic Scholar's `referenceCount` can be greater than the number of returned r
 | [`../../app/ingest/semantic_scholar.py`](../../app/ingest/semantic_scholar.py) | Make paced, cached API requests and report incomplete link lists. |
 | [`../../app/ingest/cache.py`](../../app/ingest/cache.py) | Save raw API responses by request hash. |
 | [`../../app/ingest/arxiv.py`](../../app/ingest/arxiv.py) | Download PDFs sequentially and skip files already present. |
-| [`../../app/ingest/runner.py`](../../app/ingest/runner.py) | Coordinate dry and real runs and print summaries. |
+| [`../../app/ingest/runner.py`](../../app/ingest/runner.py) | Coordinate dry and real runs and print summaries, including each failed PDF's ID, title, and reason. |
 | [`../../app/ingest/storage.py`](../../app/ingest/storage.py) | Replace generated JSONL metadata and citation files. |
 | [`../../app/ingest/models.py`](../../app/ingest/models.py) | Validate paper, link, result, and option data. |
 | [`../../app/config.py`](../../app/config.py) | Read the Semantic Scholar API key from the repository-root environment file. |
@@ -66,7 +66,7 @@ Semantic Scholar's `referenceCount` can be greater than the number of returned r
 | `collect_internal_citations` | source and selected papers | `InternalCitationResult` | Fetches references, keeps only selected-to-selected links, aggregates complete-list record gaps, and tracks capped pagination. |
 | `SemanticScholarClient` | required key, cache, optional test transport | paper/link data | Shares request pacing across endpoints and retries, validates responses, and reuses cached successes. |
 | `ArxivPdfDownloader` | PDF directory and optional transport | download result | Skips existing PDFs and reports download failures. |
-| `run_collection` | clients, options, output stream | printed summary | Avoids corpus writes and downloads in dry-run mode. |
+| `run_collection` | clients, options, output stream | printed summary | Avoids corpus writes and downloads in dry-run mode; real-run output lists every failed PDF with its arXiv ID, title, and recorded reason. |
 
 ## 7. Why this approach
 
@@ -116,6 +116,7 @@ The CLI also returns code `1` immediately if the required API key is missing. A 
 |---------|--------------|-----|
 | The collector says the API key is required | `SEMANTIC_SCHOLAR_API_KEY` is missing from the repository-root `.env` or process environment. | Copy the placeholder from `.env.example` and set the key; do not put it in source code. |
 | Collector stops after repeated 429 responses | Semantic Scholar is throttling the client. | Successful responses remain cached; wait and rerun so the collector can reuse them. |
+| Summary reports failed PDF downloads | arXiv returned an error, the request could not reach arXiv, or the paper has no arXiv ID. | Read the following failure line for the paper ID, title, and reason. The same run does not retry a failed PDF; a later normal run tries again if the PDF is still missing. |
 | A seed cannot be resolved | Semantic Scholar did not return its metadata. | Check API availability and the seed ID, then rerun; cached successful responses are reused. |
 | The reference summary reports fewer records than `referenceCount` | Some reported references do not have a returned Semantic Scholar paper ID, even though pagination completed. | The aggregate is informational; it is not a pagination cut-off warning. |
 | A reference list is reported as cut off | The API still provided another page after the 9,999-record cap. | Treat that paper's fetched reference list as incomplete. |
@@ -128,6 +129,7 @@ The CLI also returns code `1` immediately if the required API key is missing. A 
 - `--limit` controls the selected corpus size, not how many seed citation pages must be fetched. A small limit still expands all 18 seeds.
 - The live API workflow has not been verified with the required key. Automated tests use fakes, so they do not prove live API availability.
 - Dry-run performs real API requests, but writes only to the cache. A non-dry run also writes JSONL files and downloads PDFs.
+- Failed PDF details are printed for the current run but are not stored in the corpus files. If an earlier run recorded only a failure count, its exact transport reason cannot be recovered from the saved paper metadata and PDF files. A later normal run attempts each still-missing PDF once; there is no same-run retry loop.
 - Every fixed seed is retained; the candidate eligibility filter is applied to non-seed candidates.
 
 ## 13. Be able to explain without AI

@@ -5,10 +5,10 @@ Keep it short: current truth at the top, history at the bottom.
 
 ## Now
 - **Phase:** 1 (baseline)
-- **Current feature:** F02 paper collector (reference reporting and ranked dry-run output implemented; live verification pending)
-- **Last working step:** separated complete reference lists with missing Semantic Scholar IDs from cap-truncated pagination; added one-run reference totals and rank-labelled top/lowest output
-- **Exact next step:** from `backend`, repeat `uv run python -m app.ingest.collect --limit 20`, compare file counts and run time, then inspect `uv run python -m app.ingest.collect --dry-run` before the full collection
-- **Broken right now:** no known code failure; the new output has fake-test coverage only and has not been checked by a live run
+- **Current feature:** F02 paper collector (failure reporting improved; live verification pending)
+- **Last working step:** added per-paper PDF failure output with arXiv ID, title, and reason; verified two existing missing PDFs from saved data
+- **Exact next step:** on the next normal collection run, check the per-paper failure lines; each missing PDF is attempted once per run
+- **Broken right now:** reasons for the two PDFs missing from the existing corpus were not saved, so their original causes cannot be recovered offline
 
 ## Features
 Status: TODO, DOING, DONE
@@ -46,6 +46,7 @@ No runs yet. Add one line per evaluation run: date, run file, system, main numbe
 - Custom MCP server for PaperGraph tools
 
 ## Session log (newest first)
+- 2026-12-28: checked existing corpus and PDF files without API calls: found missing PDFs for arXiv `2605.05409` (Agentic Retrieval-Augmented Generation for Financial Document Question Answering) and `2603.07379` (SoK: Agentic Retrieval-Augmented Generation (RAG): Taxonomy, Architectures, Evaluation, and Research Directions). The original failure reasons were not persisted. Real-run summaries now print one line per failed download with ID, title, and recorded reason; focused runner tests pass. No retries were added and no API calls were made.
 - 2026-12-27: audited cached references for the user's 20-paper run: all 20 final pages had `next = null`, none reached the 9,999 cap, and 19 had fewer unique returned IDs than `referenceCount` (including RAG: 67/68; REALM: 41/42 with one null ID). Added aggregate complete-list reporting, retained per-paper warnings only for true cap cutoffs, and ranked the dry-run preview with seeds excluded from the lowest list. Full suite: 39 passed; Ruff passed. No live calls or cache/data changes.
 - 2026-12-27: fixed the cached reference-page failure for entries whose `citedPaper.paperId` is null. The offending cached page had 42 rows (41 string IDs and one null ID); the collector already skips unresolved IDs. The page now passes validation. Full suite: 37 passed (one existing Starlette deprecation warning); Ruff lint and format checks pass. No API calls made by the agent and no cache/data files changed.
 - 2026-12-27: completed F02 key enforcement, 1.2-second shared pacing, response validation, redirect refusal, atomic cache/corpus writes, CLI simplification, and Semantic Scholar/arXiv attribution. Full suite: 36 passed (one existing Starlette deprecation warning); Ruff lint and format checks pass. No live API requests or cache/data deletions. Next: user reviews the guide and chooses whether to run the keyed dry-run.

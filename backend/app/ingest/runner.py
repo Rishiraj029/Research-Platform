@@ -95,6 +95,16 @@ def _print_real_run_summary(
     print(f"Papers with internal links: {internal.papers_with_links}", file=output)
     print(f"Papers with no links to others: {papers_with_no_links}", file=output)
     print(f"Failed downloads: {len(failed_downloads)}", file=output)
+    papers_by_id = {candidate.paper.paper_id: candidate.paper for candidate in selection.selected}
+    for download in failed_downloads:
+        paper = papers_by_id[download.paper_id]
+        arxiv_id = " ".join((download.arxiv_id or "N/A").split())
+        title = " ".join(paper.title.split())
+        reason = " ".join((download.detail or "No failure reason provided.").split())
+        print(
+            f"- ID: {arxiv_id} | Title: {title} | Reason: {reason}",
+            file=output,
+        )
     affected_label = "paper" if internal.papers_with_missing_records == 1 else "papers"
     print(
         f"References: {internal.references_with_records} of "

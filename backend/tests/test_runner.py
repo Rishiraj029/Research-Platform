@@ -178,3 +178,72 @@ def test_real_summary_prints_truncated_selected_reference_warning() -> None:
     assert "10 papers with the most internal citation links:" in output.getvalue()
     assert "- Retrieval paper | internal links: 1" in output.getvalue()
     assert "- Second retrieval paper | internal links: 1" in output.getvalue()
+
+
+def test_real_summary_lists_each_failed_download_without_retrying() -> None:
+    selected = [
+        CandidateScore(
+            paper={
+                "paper_id": "paper-1",
+                "title": "First retrieval paper",
+                "abstract": "Uses retrieval.",
+                "year": 2024,
+                "arxiv_id": "2605.05409",
+            },
+            seed_connection_count=1,
+        ),
+        CandidateScore(
+            paper={
+                "paper_id": "paper-2",
+                "title": "Second retrieval paper",
+                "abstract": "Uses retrieval.",
+                "year": 2024,
+                "arxiv_id": "2603.07379",
+            },
+            seed_connection_count=1,
+        ),
+    ]
+
+    class FakeDownloader:
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+
+        def download(self, paper) -> PdfDownloadResult:
+            self.calls.append(paper.paper_id)
+            details = {
+                "paper-1": "HTTP Error 503: Service Unavailable",
+                "paper-2": "Could not reach arXiv.\nCheck the connection.",
+            }
+            return PdfDownloadResult(
+                paper_id=paper.paper_id,
+                arxiv_id=paper.arxiv_id,
+                status="failed",
+                detail=details[paper.paper_id],
+            )
+
+    downloader = FakeDownloader()
+    output = StringIO()
+    run_collection(
+        source=None,
+        downloader=downloader,
+        options=CollectorOptions(limit=18),
+        write_collection=lambda **kwargs: None,
+        output=output,
+        select=lambda source, limit: SelectionResult(selected=selected),
+        collect_internal=lambda source, candidates: InternalCitationResult(
+            pairs=[],
+            papers_with_links=0,
+        ),
+    )
+
+    report = output.getvalue()
+    assert "Failed downloads: 2" in report
+    assert (
+        "- ID: 2605.05409 | Title: First retrieval paper | "
+        "Reason: HTTP Error 503: Service Unavailable"
+    ) in report
+    assert (
+        "- ID: 2603.07379 | Title: Second retrieval paper | Reason: "
+        "Could not reach arXiv. Check the connection."
+    ) in report
+    assert downloader.calls == ["paper-1", "paper-2"]
