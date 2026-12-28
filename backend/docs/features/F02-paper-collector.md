@@ -104,6 +104,12 @@ uv run python -m app.ingest.collect
 
 Run the `--limit 20` command twice in a row to collect the 18 seeds and up to two candidates, then confirm cached API responses are reused, existing PDFs are skipped, and the paper/citation files still contain unique records. Compare the second run's duration and output-file line counts with the first. Next, run the full dry run: it previews up to 500 papers, including the two histograms, the seed citation cut-off warning, up to 30 top-ranked papers and up to 30 lowest-ranked non-seeds. Review that corpus before the final command. The last command performs the full collection and writes metadata, citation links, and missing PDFs. All these commands use the live API; they were not run during this update.
 
+### Recorded real run: `--limit 20`
+
+The completed normal run reported 20 selected papers, 94 internal citation links, internal links for all 20 papers, and no failed PDF downloads. Its year histogram was `{2020: 4, 2021: 1, 2022: 1, 2023: 4, 2024: 9, 2026: 1}`. This is a skewed sample: 2024 has the largest count, and the selected papers include no 2025 papers. Do not treat this small run as a balanced view of the field.
+
+The run also warned that the seed paper *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks* had 13,804 citations not fetched. Its citation list was truncated at the collector's result cap, so its neighborhood in the collected corpus is incomplete. This is a known collection limitation, not a failed PDF download. These figures describe the recorded `--limit 20` run, not a verified full 500-paper run.
+
 Automated tests use fake clients and transports; they do not call Semantic Scholar or arXiv. Tests cover required-key behavior, header placement and redirect refusal, shared pacing across endpoints and retries, retry handling, cache validation, atomic file replacement, filtering and ranking, seed reservation, pagination-cutoff versus missing-record reporting, dry-run rank output, internal-link summaries, PDF skipping, and duplicate-free JSONL replacement.
 
 No live collection was run during this update. Successful earlier responses remain in the cache. A rate-limit stop returns code `1` and leaves previously cached successful responses available for a rerun; a completed collection returns code `0`.
@@ -127,6 +133,7 @@ The CLI also returns code `1` immediately if the required API key is missing. A 
 - After five retries for a request, rate-limit exhaustion stops the run; `Retry-After` is honored, otherwise exponential backoff is capped at 60 seconds.
 - Link pages contain at most 1,000 records, and the collector caps each link relation at 9,999 records. It aggregates missing Semantic Scholar record IDs from complete pages and warns per paper only when a `next` offset remains at the cap.
 - `--limit` controls the selected corpus size, not how many seed citation pages must be fetched. A small limit still expands all 18 seeds.
+- The recorded `--limit 20` run was year-skewed (2024 had the largest count and 2025 had none) and hit the citation result cap for one seed, leaving 13,804 citations unfetched. Review the full-corpus dry-run before treating the corpus as representative.
 - The live API workflow has not been verified with the required key. Automated tests use fakes, so they do not prove live API availability.
 - Dry-run performs real API requests, but writes only to the cache. A non-dry run also writes JSONL files and downloads PDFs.
 - Failed PDF details are printed for the current run but are not stored in the corpus files. If an earlier run recorded only a failure count, its exact transport reason cannot be recovered from the saved paper metadata and PDF files. A later normal run attempts each still-missing PDF once; there is no same-run retry loop.
